@@ -6,13 +6,10 @@ import {
   Home, List, Plus, TrendingUp, TrendingDown, 
   Users, Camera, X, BookOpen, Bell, LogOut
 } from 'lucide-react';
-
+export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
-  const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
-);
+ 
   const [session, setSession] = useState<any>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
