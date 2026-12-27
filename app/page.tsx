@@ -2,14 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { 
-  Home, List, Plus, TrendingUp, TrendingDown, 
-  Users, Camera, X, BookOpen, Bell, LogOut
-} from 'lucide-react';
+import { Home, List, Plus, TrendingUp, TrendingDown, Users, Camera, X, BookOpen, Bell, LogOut } from 'lucide-react';
+
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
- 
   const [session, setSession] = useState<any>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,26 +28,36 @@ export default function HomePage() {
   const [noteText, setNoteText] = useState('');
   const [voucher, setVoucher] = useState<File|null>(null);
   const [voucherPreview, setVoucherPreview] = useState<string>('');
+  const [supabase, setSupabase] = useState<any>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    const client = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+    );
+    setSupabase(client);
+
+    client.auth.getSession().then(({ data }: any) => {
       setSession(data.session);
-      if (data.session) loadAll(data.session.user.id);
+      if (data.session) loadAll(data.session.user.id, client);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+
+    const { data: sub } = client.auth.onAuthStateChange((_e: any, s: any) => {
       setSession(s);
-      if (s) loadAll(s.user.id);
+      if (s) loadAll(s.user.id, client);
     });
+
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  async function loadAll(uid: string) {
+  async function loadAll(uid: string, client: any = supabase) {
+    if (!client) return;
     const [t, m, c, n, r] = await Promise.all([
-      supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(50),
-      supabase.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
-      supabase.from('categories').select('*').eq('user_id', uid),
-      supabase.from('notes').select('*').order('created_at', { ascending: false }),
-      supabase.from('reminders').select('*').eq('status', 'pending').order('remind_at', { ascending: true })
+      client.from('transactions').select('*').order('created_at', { ascending: false }).limit(50),
+      client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
+      client.from('categories').select('*').eq('user_id', uid),
+      client.from('notes').select('*').order('created_at', { ascending: false }),
+      client.from('reminders').select('*').eq('status', 'pending').order('remind_at', { ascending: true })
     ]);
     setTxs(t.data || []);
     setMembers(m.data || []);
@@ -61,6 +68,7 @@ export default function HomePage() {
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
+    if (!supabase) return;
     setLoading(true); setError('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setError(error.message);
@@ -68,6 +76,7 @@ export default function HomePage() {
   }
 
   async function logout() {
+    if (!supabase) return;
     await supabase.auth.signOut();
     setSession(null);
   }
@@ -80,7 +89,7 @@ export default function HomePage() {
   }
 
   async function saveTransaction() {
-    if (!session || !txAmt || Number(txAmt) <= 0) return;
+    if (!session || !txAmt || Number(txAmt) <= 0 || !supabase) return;
     setLoading(true);
     let voucherPath = null;
     if (voucher) {
@@ -105,7 +114,7 @@ export default function HomePage() {
   }
 
   async function saveNote() {
-    if (!session || !noteText.trim()) return;
+    if (!session || !noteText.trim() || !supabase) return;
     await supabase.from('notes').insert({ user_id: session.user.id, content: noteText });
     setNoteText(''); setShowNote(false);
     await loadAll(session.user.id);
