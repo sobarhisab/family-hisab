@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import {
   Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown,
   Camera, X, Bell, LogOut, Globe, Moon, Sun, Pin, Trash2, Edit3, Check,
-  Target, ArrowLeftRight, Search, FileText, Eye
+  ArrowLeftRight, Search, Eye
 } from 'lucide-react';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 type Lang = 'bn' | 'en';
 
-const T = {
+const T: any = {
   bn: {
     appName: 'My Daily Hisab', tagline: 'আপনার পারিবারিক হিসাবের সাথী',
     email: 'ইমেইল', password: 'পাসওয়ার্ড', login: 'লগইন করুন', loggingIn: 'লগইন হচ্ছে...',
@@ -39,15 +39,14 @@ const T = {
     writeNote: 'আপনার নোট লিখুন...', noteTitlePlaceholder: 'শিরোনাম (ঐচ্ছিক)',
     tagPlaceholder: 'ট্যাগ (ঐচ্ছিক)', cancel: 'বাতিল',
     home: 'হোম', tx: 'লেনদেন', general: 'সাধারণ', myInfo: 'আমার তথ্য',
-    others: 'অন্যান্য', spentByMember: 'সদস্য অনুযায়ী খরচ',
     newReminder: 'নতুন রিমাইন্ডার', reminderTitle: 'শিরোনাম',
     reminderMsg: 'বার্তা', reminderDate: 'তারিখ ও সময়',
     reminderRepeat: 'রিপিট', once: 'একবার', daily: 'দৈনিক',
     weeklyR: 'সাপ্তাহিক', monthlyR: 'মাসিক',
     autoCropped: 'অটো-ক্রোপ হয়েছে!', processing: 'প্রসেস হচ্ছে...',
-    markDone: 'সম্পন্ন', edit: 'এডিট', delete: 'মুছুন',
+    edit: 'এডিট', delete: 'মুছুন',
     budgets: 'বাজেট', addBudget: 'বাজেট যোগ করুন', budgetLimit: 'মাসিক সীমা (৳)',
-    spentOf: 'খরচ / বাজেট', goals: 'সঞ্চয়ের লক্ষ্য', addGoal: 'লক্ষ্য যোগ করুন',
+    goals: 'সঞ্চয়ের লক্ষ্য', addGoal: 'লক্ষ্য যোগ করুন',
     goalTitle: 'লক্ষ্যের নাম', targetAmount: 'লক্ষ্য পরিমাণ (৳)',
     savedAmount: 'সঞ্চিত পরিমাণ (৳)', addMoney: 'টাকা যোগ করুন',
     transfer: 'ট্রান্সফার', fromAccount: 'যে অ্যাকাউন্ট থেকে',
@@ -60,7 +59,6 @@ const T = {
     addCategory: 'ক্যাটাগরি যোগ করুন', catNameBn: 'বাংলা নাম',
     catNameEn: 'ইংরেজি নাম', catType: 'ধরন', icon: 'আইকন',
     exceeded: 'বাজেট ছাড়িয়ে গেছে!', warning: 'বাজেটের ৮০% শেষ!',
-    viewVoucher: 'ভাউচার দেখুন', noVoucher: 'কোনো ভাউচার নেই',
   },
   en: {
     appName: 'My Daily Hisab', tagline: 'Your family finance companion',
@@ -85,15 +83,14 @@ const T = {
     writeNote: 'Write your note...', noteTitlePlaceholder: 'Title (optional)',
     tagPlaceholder: 'Tag (optional)', cancel: 'Cancel',
     home: 'Home', tx: 'Transactions', general: 'General', myInfo: 'My Info',
-    others: 'Others', spentByMember: 'Spending by member',
     newReminder: 'New Reminder', reminderTitle: 'Title',
     reminderMsg: 'Message', reminderDate: 'Date & Time',
     reminderRepeat: 'Repeat', once: 'Once', daily: 'Daily',
     weeklyR: 'Weekly', monthlyR: 'Monthly',
     autoCropped: 'Auto-cropped!', processing: 'Processing...',
-    markDone: 'Done', edit: 'Edit', delete: 'Delete',
+    edit: 'Edit', delete: 'Delete',
     budgets: 'Budgets', addBudget: 'Add Budget', budgetLimit: 'Monthly limit (৳)',
-    spentOf: 'Spent / Budget', goals: 'Savings Goals', addGoal: 'Add Goal',
+    goals: 'Savings Goals', addGoal: 'Add Goal',
     goalTitle: 'Goal name', targetAmount: 'Target (৳)',
     savedAmount: 'Saved (৳)', addMoney: 'Add Money',
     transfer: 'Transfer', fromAccount: 'From account',
@@ -106,7 +103,6 @@ const T = {
     addCategory: 'Add Category', catNameBn: 'Bangla name',
     catNameEn: 'English name', catType: 'Type', icon: 'Icon',
     exceeded: 'Budget exceeded!', warning: '80% of budget used!',
-    viewVoucher: 'View Voucher', noVoucher: 'No voucher',
   }
 };
 
@@ -136,18 +132,24 @@ async function autoCropImage(file: File): Promise<{ blob: Blob; dataUrl: string 
           const i = (y * canvas.width + x) * 4;
           const diff = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
           if (diff > threshold) {
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
           }
         }
       }
       if (maxX <= minX || maxY <= minY) { minX = 0; minY = 0; maxX = canvas.width; maxY = canvas.height; }
       const pad = 10;
-      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
-      maxX = Math.min(canvas.width, maxX + pad); maxY = Math.min(canvas.height, maxY + pad);
-      const cropW = maxX - minX, cropH = maxY - minY;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(canvas.width, maxX + pad);
+      maxY = Math.min(canvas.height, maxY + pad);
+      const cropW = maxX - minX;
+      const cropH = maxY - minY;
       const cropped = document.createElement('canvas');
-      cropped.width = cropW; cropped.height = cropH;
+      cropped.width = cropW;
+      cropped.height = cropH;
       const cctx = cropped.getContext('2d');
       if (!cctx) { resolve({ blob: file, dataUrl: url }); return; }
       cctx.drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
@@ -260,7 +262,7 @@ export default function HomePage() {
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-    const [t, m, c, n, r, a, p, b, g, tr] = await Promise.all([
+    const [t1, m1, c1, n1, r1, a1, p1, b1, g1, tr1] = await Promise.all([
       client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
       client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
       client.from('categories').select('*').eq('user_id', uid),
@@ -272,24 +274,24 @@ export default function HomePage() {
       client.from('savings_goals').select('*').eq('user_id', uid).eq('status', 'active'),
       client.from('transfers').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(50)
     ]);
-    setTxs(t.data || []);
-    setMembers(m.data || []);
-    setCats(c.data || []);
-    setNotes(n.data || []);
-    setReminders(r.data || []);
-    setAccounts(a.data || []);
-    if (p.data?.full_name) setProfileName(p.data.full_name);
-    setBudgets(b.data || []);
-    setGoals(g.data || []);
-    setTransfers(tr.data || []);
+    setTxs(t1.data || []);
+    setMembers(m1.data || []);
+    setCats(c1.data || []);
+    setNotes(n1.data || []);
+    setReminders(r1.data || []);
+    setAccounts(a1.data || []);
+    if (p1.data?.full_name) setProfileName(p1.data.full_name);
+    setBudgets(b1.data || []);
+    setGoals(g1.data || []);
+    setTransfers(tr1.data || []);
   }
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
     setLoading(true); setError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setError(error.message);
+    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+    if (err) setError(err.message);
     setLoading(false);
   }
 
@@ -538,7 +540,6 @@ export default function HomePage() {
     await loadAll(session.user.id);
   }
 
-  /* ---------- LOGIN ---------- */
   if (!session) {
     return (
       <div className={`min-h-screen flex items-center justify-center p-5 ${dark ? 'bg-slate-900' : 'bg-slate-50'}`}>
@@ -563,25 +564,24 @@ export default function HomePage() {
     );
   }
 
-  /* ---------- CALCULATIONS ---------- */
-  const totalIncome = txs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-  const totalExpense = txs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+  const totalIncome = txs.filter((x: any) => x.type === 'income').reduce((s: number, x: any) => s + Number(x.amount), 0);
+  const totalExpense = txs.filter((x: any) => x.type === 'expense').reduce((s: number, x: any) => s + Number(x.amount), 0);
   const netBalance = totalIncome - totalExpense;
   const savingsRate = totalIncome > 0 ? (netBalance / totalIncome) * 100 : 0;
 
-  const filteredTxs = txs.filter(x => {
+  const filteredTxs = txs.filter((x: any) => {
     const okType = filterType === 'all' || x.type === filterType;
     const okSearch = !searchQ || (x.note || '').toLowerCase().includes(searchQ.toLowerCase());
     return okType && okSearch;
   });
 
-  const monthTxs = txs.filter(x => new Date(x.transaction_date || x.created_at).getMonth() === selectedChartMonth);
-  const expenseCats = cats.filter(c => c.type === 'expense').map(c => ({
+  const monthTxs = txs.filter((x: any) => new Date(x.transaction_date || x.created_at).getMonth() === selectedChartMonth);
+  const expenseCats = cats.filter((c: any) => c.type === 'expense').map((c: any) => ({
     ...c,
-    total: monthTxs.filter(x => x.category_id === c.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0)
-  })).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
+    total: monthTxs.filter((x: any) => x.category_id === c.id && x.type === 'expense').reduce((s: number, x: any) => s + Number(x.amount), 0)
+  })).filter((c: any) => c.total > 0).sort((a: any, b: any) => b.total - a.total);
 
-  const pieData = expenseCats.map(c => ({
+  const pieData = expenseCats.map((c: any) => ({
     name: lang === 'bn' ? c.name_bn : (c.name_en || c.name_bn),
     value: c.total, color: c.color
   }));
@@ -591,56 +591,53 @@ export default function HomePage() {
       const days = ['W1', 'W2', 'W3', 'W4'];
       return days.map((d, i) => ({
         name: d,
-        income: txs.filter(x => x.type === 'income' && Math.min(3, Math.floor(new Date(x.transaction_date || x.created_at).getDate() / 8)) === i).reduce((s, x) => s + Number(x.amount), 0),
-        expense: txs.filter(x => x.type === 'expense' && Math.min(3, Math.floor(new Date(x.transaction_date || x.created_at).getDate() / 8)) === i).reduce((s, x) => s + Number(x.amount), 0),
+        income: txs.filter((x: any) => x.type === 'income' && Math.min(3, Math.floor(new Date(x.transaction_date || x.created_at).getDate() / 8)) === i).reduce((s: number, x: any) => s + Number(x.amount), 0),
+        expense: txs.filter((x: any) => x.type === 'expense' && Math.min(3, Math.floor(new Date(x.transaction_date || x.created_at).getDate() / 8)) === i).reduce((s: number, x: any) => s + Number(x.amount), 0),
       }));
     }
     if (chartMode === 'yearly') {
-      const yrs = Array.from(new Set(txs.map(x => new Date(x.transaction_date || x.created_at).getFullYear()))).sort().slice(-4);
+      const yrs = Array.from(new Set(txs.map((x: any) => new Date(x.transaction_date || x.created_at).getFullYear()))).sort().slice(-4);
       if (yrs.length === 0) return [{ name: String(new Date().getFullYear()), income: 0, expense: 0 }];
-      return yrs.map(y => ({
+      return yrs.map((y: any) => ({
         name: String(y),
-        income: txs.filter(x => x.type === 'income' && new Date(x.transaction_date || x.created_at).getFullYear() === y).reduce((s, x) => s + Number(x.amount), 0),
-        expense: txs.filter(x => x.type === 'expense' && new Date(x.transaction_date || x.created_at).getFullYear() === y).reduce((s, x) => s + Number(x.amount), 0),
+        income: txs.filter((x: any) => x.type === 'income' && new Date(x.transaction_date || x.created_at).getFullYear() === y).reduce((s: number, x: any) => s + Number(x.amount), 0),
+        expense: txs.filter((x: any) => x.type === 'expense' && new Date(x.transaction_date || x.created_at).getFullYear() === y).reduce((s: number, x: any) => s + Number(x.amount), 0),
       }));
     }
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const curYear = new Date().getFullYear();
     return months.map((m, i) => ({
       name: m,
-      income: txs.filter(x => x.type === 'income' && new Date(x.transaction_date || x.created_at).getFullYear() === curYear && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0),
-      expense: txs.filter(x => x.type === 'expense' && new Date(x.transaction_date || x.created_at).getFullYear() === curYear && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0),
+      income: txs.filter((x: any) => x.type === 'income' && new Date(x.transaction_date || x.created_at).getFullYear() === curYear && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s: number, x: any) => s + Number(x.amount), 0),
+      expense: txs.filter((x: any) => x.type === 'expense' && new Date(x.transaction_date || x.created_at).getFullYear() === curYear && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s: number, x: any) => s + Number(x.amount), 0),
     }));
   }
   const barData = getBarData();
 
-  const reportTxs = txs.filter(x => {
+  const reportTxs = txs.filter((x: any) => {
     const d = new Date(x.transaction_date || x.created_at);
     const now = new Date();
     if (reportRange === 'daily') return d.toDateString() === now.toDateString();
     if (reportRange === 'monthly') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     return d.getFullYear() === now.getFullYear();
   });
-  const repIncome = reportTxs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-  const repExpense = reportTxs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+  const repIncome = reportTxs.filter((x: any) => x.type === 'income').reduce((s: number, x: any) => s + Number(x.amount), 0);
+  const repExpense = reportTxs.filter((x: any) => x.type === 'expense').reduce((s: number, x: any) => s + Number(x.amount), 0);
 
-  const monthBudgets = budgets.filter(b => b.month === new Date().getMonth() + 1 && b.year === new Date().getFullYear());
-  const budgetAlerts = monthBudgets.map(b => {
-    const spent = txs.filter(x => x.category_id === b.category_id && x.type === 'expense' && new Date(x.transaction_date || x.created_at).getMonth() === new Date().getMonth()).reduce((s, x) => s + Number(x.amount), 0);
+  const monthBudgets = budgets.filter((b: any) => b.month === new Date().getMonth() + 1 && b.year === new Date().getFullYear());
+  const budgetAlerts = monthBudgets.map((b: any) => {
+    const spent = txs.filter((x: any) => x.category_id === b.category_id && x.type === 'expense' && new Date(x.transaction_date || x.created_at).getMonth() === new Date().getMonth()).reduce((s: number, x: any) => s + Number(x.amount), 0);
     const pct = b.amount > 0 ? (spent / Number(b.amount)) * 100 : 0;
     return { ...b, spent, pct };
-  }).filter(b => b.pct >= 80);
+  }).filter((b: any) => b.pct >= 80);
 
   const bgCls = dark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900';
   const cardCls = dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100';
   const inputCls = dark ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'border-slate-200';
+  const monthsList = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  const monthsList = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-  /* ---------- MAIN APP ---------- */
   return (
     <div className={`min-h-screen pb-28 ${bgCls}`}>
-      {/* Top bar */}
       <div className={`px-5 pt-5 pb-3 border-b sticky top-0 z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
         <div className="flex items-center justify-between max-w-md mx-auto">
           <div>
@@ -661,10 +658,8 @@ export default function HomePage() {
       </div>
 
       <div className="p-4 space-y-4 max-w-md mx-auto">
-        {/* ================= HOME ================= */}
         {tab === 'home' && (
           <>
-            {/* Budget alert banner */}
             {budgetAlerts.length > 0 && (
               <div className="bg-rose-500 text-white rounded-2xl p-3 text-xs font-semibold flex items-center gap-2">
                 <Bell size={14} />
@@ -702,13 +697,12 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Budget progress */}
             {monthBudgets.length > 0 && (
               <div className={`rounded-2xl p-4 border ${cardCls}`}>
                 <h3 className="font-bold text-sm mb-3">{t.budgets}</h3>
                 <div className="space-y-3">
-                  {monthBudgets.map(b => {
-                    const spent = txs.filter(x => x.category_id === b.category_id && x.type === 'expense' && new Date(x.transaction_date || x.created_at).getMonth() === new Date().getMonth()).reduce((s, x) => s + Number(x.amount), 0);
+                  {monthBudgets.map((b: any) => {
+                    const spent = txs.filter((x: any) => x.category_id === b.category_id && x.type === 'expense' && new Date(x.transaction_date || x.created_at).getMonth() === new Date().getMonth()).reduce((s: number, x: any) => s + Number(x.amount), 0);
                     const pct = b.amount > 0 ? Math.min(100, (spent / Number(b.amount)) * 100) : 0;
                     const color = pct >= 100 ? '#f43f5e' : pct >= 80 ? '#f59e0b' : '#10b981';
                     return (
@@ -727,7 +721,6 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Bar chart */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <h3 className="font-bold text-sm mb-3">{t.incomeVsExpense}</h3>
               <div className="flex gap-2 mb-4">
@@ -756,7 +749,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Donut with month filter */}
             {pieData.length > 0 && (
               <div className={`rounded-2xl p-4 border ${cardCls}`}>
                 <div className="flex justify-between items-center mb-1">
@@ -771,7 +763,7 @@ export default function HomePage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={2}>
-                        {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                        {pieData.map((entry: any, i: number) => <Cell key={i} fill={entry.color} />)}
                       </Pie>
                       <Tooltip formatter={(v: any) => `৳${Number(v).toLocaleString('en-US')}`}
                         contentStyle={{ background: dark ? '#1e293b' : '#fff', border: '1px solid ' + (dark ? '#334155' : '#e2e8f0'), borderRadius: 12, fontSize: 12 }} />
@@ -779,7 +771,7 @@ export default function HomePage() {
                   </ResponsiveContainer>
                 </div>
                 <div className="grid grid-cols-2 gap-3 mt-2">
-                  {pieData.slice(0, 6).map((c, i) => (
+                  {pieData.slice(0, 6).map((c: any, i: number) => (
                     <div key={i} className="flex items-start gap-2">
                       <div className="w-1 h-8 rounded-full mt-0.5" style={{ background: c.color }} />
                       <div>
@@ -792,16 +784,15 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Recent tx */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <h3 className="font-bold text-sm mb-3">{t.recentTx}</h3>
               {txs.length === 0 ? (
                 <p className={`text-xs text-center py-6 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noTx}</p>
               ) : (
                 <div className="space-y-3">
-                  {txs.slice(0, 5).map(x => {
-                    const c = cats.find(y => y.id === x.category_id);
-                    const m = members.find(y => y.id === x.member_id);
+                  {txs.slice(0, 5).map((x: any) => {
+                    const c = cats.find((y: any) => y.id === x.category_id);
+                    const m = members.find((y: any) => y.id === x.member_id);
                     return (
                       <div key={x.id} className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -825,7 +816,6 @@ export default function HomePage() {
           </>
         )}
 
-        {/* ================= TRANSACTIONS ================= */}
         {tab === 'tx' && (
           <>
             <div className="flex gap-2">
@@ -849,8 +839,8 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-10 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noTxAll}</p>
               ) : (
                 <div className="space-y-2">
-                  {filteredTxs.map(x => {
-                    const c = cats.find(y => y.id === x.category_id);
+                  {filteredTxs.map((x: any) => {
+                    const c = cats.find((y: any) => y.id === x.category_id);
                     return (
                       <div key={x.id} className={`flex items-center justify-between py-2.5 border-b ${dark ? 'border-slate-700' : 'border-slate-100'}`}>
                         <div className="flex items-center gap-3 flex-1">
@@ -890,7 +880,6 @@ export default function HomePage() {
           </>
         )}
 
-        {/* ================= FAMILY ================= */}
         {tab === 'family' && (
           <>
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
@@ -899,8 +888,8 @@ export default function HomePage() {
                 <button onClick={() => setShowAddMember(true)} className="text-xs px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold">+ {t.addMember}</button>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                {members.map(m => {
-                  const spent = txs.filter(x => x.member_id === m.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+                {members.map((m: any) => {
+                  const spent = txs.filter((x: any) => x.member_id === m.id && x.type === 'expense').reduce((s: number, x: any) => s + Number(x.amount), 0);
                   return (
                     <div key={m.id} className="p-4 rounded-2xl relative" style={{ background: m.color + (dark ? '25' : '15') }}>
                       <button onClick={() => deleteMember(m.id)} className="absolute top-2 right-2 p-1 rounded-lg bg-white/60 text-rose-500">
@@ -917,7 +906,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Savings Goals */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="font-bold text-sm">{t.goals} ({goals.length})</h3>
@@ -927,7 +915,7 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-4 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>—</p>
               ) : (
                 <div className="space-y-4">
-                  {goals.map(g => {
+                  {goals.map((g: any) => {
                     const pct = g.target_amount > 0 ? Math.min(100, (Number(g.saved_amount) / Number(g.target_amount)) * 100) : 0;
                     return (
                       <div key={g.id}>
@@ -954,7 +942,6 @@ export default function HomePage() {
               )}
             </div>
 
-            {/* Transfer */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-bold text-sm">{t.transfer}</h3>
@@ -966,9 +953,9 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-4 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>—</p>
               ) : (
                 <div className="space-y-2">
-                  {transfers.slice(0, 5).map(tr => {
-                    const from = accounts.find(a => a.id === tr.from_account_id);
-                    const to = accounts.find(a => a.id === tr.to_account_id);
+                  {transfers.slice(0, 5).map((tr: any) => {
+                    const from = accounts.find((a: any) => a.id === tr.from_account_id);
+                    const to = accounts.find((a: any) => a.id === tr.to_account_id);
                     return (
                       <div key={tr.id} className="flex justify-between items-center text-xs py-1.5">
                         <span>{from?.name} → {to?.name}</span>
@@ -982,7 +969,6 @@ export default function HomePage() {
           </>
         )}
 
-        {/* ================= NOTES & REMINDERS ================= */}
         {tab === 'notes' && (
           <>
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
@@ -995,7 +981,7 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-6 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noNotes}</p>
               ) : (
                 <div className="space-y-3">
-                  {notes.map(n => (
+                  {notes.map((n: any) => (
                     <div key={n.id} className={`p-4 rounded-xl border-l-4 relative ${dark ? 'bg-amber-950/30' : 'bg-amber-50'}`}
                       style={{ borderLeftColor: n.color || '#fbbf24' }}>
                       <div className="flex justify-between items-start">
@@ -1034,7 +1020,7 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-4 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noReminders}</p>
               ) : (
                 <div className="space-y-2">
-                  {reminders.map(r => (
+                  {reminders.map((r: any) => (
                     <div key={r.id} className={`p-3 rounded-xl flex items-start justify-between gap-2 ${dark ? 'bg-slate-700' : 'bg-slate-50'}`}>
                       <div className="flex items-start gap-3">
                         <Bell size={16} className="text-indigo-500 mt-0.5 flex-shrink-0" />
@@ -1056,51 +1042,47 @@ export default function HomePage() {
           </>
         )}
 
-        {/* ================= REPORTS ================= */}
         {tab === 'reports' && (
-          <>
-            <div className={`rounded-2xl p-4 border ${cardCls}`}>
-              <h3 className="font-bold text-sm mb-3">{t.reports}</h3>
-              <div className="flex gap-2 mb-4">
-                {(['daily', 'monthly', 'yearly'] as const).map(r => (
-                  <button key={r} onClick={() => setReportRange(r)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium ${reportRange === r ? 'bg-indigo-600 text-white' : dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
-                    {r === 'daily' ? t.daily : r === 'monthly' ? t.monthly : t.yearlyR}
-                  </button>
-                ))}
+          <div className={`rounded-2xl p-4 border ${cardCls}`}>
+            <h3 className="font-bold text-sm mb-3">{t.reports}</h3>
+            <div className="flex gap-2 mb-4">
+              {(['daily', 'monthly', 'yearly'] as const).map(r => (
+                <button key={r} onClick={() => setReportRange(r)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium ${reportRange === r ? 'bg-indigo-600 text-white' : dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                  {r === 'daily' ? t.daily : r === 'monthly' ? t.monthly : t.yearlyR}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className={`p-3 rounded-xl ${dark ? 'bg-emerald-950/50' : 'bg-emerald-50'}`}>
+                <p className="text-[10px] text-emerald-600">{t.totalIncome}</p>
+                <p className="text-sm font-bold text-emerald-700">৳{repIncome.toLocaleString('en-US')}</p>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className={`p-3 rounded-xl ${dark ? 'bg-emerald-950/50' : 'bg-emerald-50'}`}>
-                  <p className="text-[10px] text-emerald-600">{t.totalIncome}</p>
-                  <p className="text-sm font-bold text-emerald-700">৳{repIncome.toLocaleString('en-US')}</p>
-                </div>
-                <div className={`p-3 rounded-xl ${dark ? 'bg-rose-950/50' : 'bg-rose-50'}`}>
-                  <p className="text-[10px] text-rose-600">{t.totalExpense}</p>
-                  <p className="text-sm font-bold text-rose-700">৳{repExpense.toLocaleString('en-US')}</p>
-                </div>
-                <div className={`p-3 rounded-xl ${dark ? 'bg-indigo-950/50' : 'bg-indigo-50'}`}>
-                  <p className="text-[10px] text-indigo-600">{t.net}</p>
-                  <p className="text-sm font-bold text-indigo-700">৳{(repIncome - repExpense).toLocaleString('en-US')}</p>
-                </div>
+              <div className={`p-3 rounded-xl ${dark ? 'bg-rose-950/50' : 'bg-rose-50'}`}>
+                <p className="text-[10px] text-rose-600">{t.totalExpense}</p>
+                <p className="text-sm font-bold text-rose-700">৳{repExpense.toLocaleString('en-US')}</p>
               </div>
-              <div className={`mt-4 space-y-2`}>
-                {reportTxs.slice(0, 20).map(x => {
-                  const c = cats.find(y => y.id === x.category_id);
-                  return (
-                    <div key={x.id} className="flex justify-between text-xs py-1.5">
-                      <span>{c?.icon} {lang === 'bn' ? c?.name_bn : c?.name_en}</span>
-                      <span className={x.type === 'income' ? 'text-emerald-500 font-bold' : 'text-rose-500 font-bold'}>
-                        {x.type === 'income' ? '+' : '−'}৳{Number(x.amount).toLocaleString('en-US')}
-                      </span>
-                    </div>
-                  );
-                })}
+              <div className={`p-3 rounded-xl ${dark ? 'bg-indigo-950/50' : 'bg-indigo-50'}`}>
+                <p className="text-[10px] text-indigo-600">{t.net}</p>
+                <p className="text-sm font-bold text-indigo-700">৳{(repIncome - repExpense).toLocaleString('en-US')}</p>
               </div>
             </div>
-          </>
+            <div className="mt-4 space-y-2">
+              {reportTxs.slice(0, 20).map((x: any) => {
+                const c = cats.find((y: any) => y.id === x.category_id);
+                return (
+                  <div key={x.id} className="flex justify-between text-xs py-1.5">
+                    <span>{c?.icon} {lang === 'bn' ? c?.name_bn : c?.name_en}</span>
+                    <span className={x.type === 'income' ? 'text-emerald-500 font-bold' : 'text-rose-500 font-bold'}>
+                      {x.type === 'income' ? '+' : '−'}৳{Number(x.amount).toLocaleString('en-US')}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
 
-        {/* ================= SETTINGS ================= */}
         {tab === 'settings' && (
           <>
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
@@ -1139,7 +1121,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Budgets management */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-bold text-sm">{t.budgets} ({monthBudgets.length})</h3>
@@ -1149,7 +1130,7 @@ export default function HomePage() {
                 <p className={`text-xs text-center py-4 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>—</p>
               ) : (
                 <div className="space-y-2">
-                  {monthBudgets.map(b => (
+                  {monthBudgets.map((b: any) => (
                     <div key={b.id} className="flex justify-between items-center text-xs py-1.5">
                       <span>{b.categories?.icon} {lang === 'bn' ? b.categories?.name_bn : b.categories?.name_en}</span>
                       <div className="flex items-center gap-2">
@@ -1162,14 +1143,13 @@ export default function HomePage() {
               )}
             </div>
 
-            {/* Categories management */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-bold text-sm">{t.categories} ({cats.length})</h3>
                 <button onClick={() => setShowAddCat(true)} className="text-xs px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold">+ {t.addCategory}</button>
               </div>
               <div className="flex flex-wrap gap-2">
-                {cats.map(c => (
+                {cats.map((c: any) => (
                   <span key={c.id} className={`text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
                     {c.icon} {lang === 'bn' ? c.name_bn : (c.name_en || c.name_bn)}
                     <button onClick={() => deleteCategory(c.id)} className="text-rose-400 ml-1">×</button>
@@ -1178,12 +1158,11 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Accounts */}
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <h3 className="font-bold text-sm mb-3">{t.accounts} ({accounts.length})</h3>
               <div className="space-y-2">
-                {accounts.map(a => {
-                  const bal = txs.filter(x => x.account_id === a.id).reduce((s, x) => s + (x.type === 'income' ? Number(x.amount) : -Number(x.amount)), 0);
+                {accounts.map((a: any) => {
+                  const bal = txs.filter((x: any) => x.account_id === a.id).reduce((s: number, x: any) => s + (x.type === 'income' ? Number(x.amount) : -Number(x.amount)), 0);
                   return (
                     <div key={a.id} className="flex items-center justify-between py-2">
                       <div className="flex items-center gap-3">
@@ -1207,13 +1186,11 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* Floating Add Button */}
       <button onClick={openNewTx}
         className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30 active:scale-95 transition">
         <Plus size={26} />
       </button>
 
-      {/* Bottom Nav (5 tabs + Reports accessible via home? We'll keep 5 main + reports inside home? No—5 tabs, reports via settings? Let's do 5 tabs: home, tx, family, notes, settings. Reports can be opened from home button? We'll put reports as a section on home? For now keep 5 tabs.) */}
       <div className={`fixed bottom-0 left-0 right-0 border-t z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
         <div className="max-w-md mx-auto grid grid-cols-5 py-2">
           {[
@@ -1221,4 +1198,20 @@ export default function HomePage() {
             { id: 'tx', icon: List, label: t.tx },
             { id: 'family', icon: Users, label: t.family },
             { id: 'notes', icon: BookOpen, label: t.notes },
-            { id: 's
+            { id: 'settings', icon: Settings, label: t.settings }
+          ].map((item: any) => (
+            <button key={item.id} onClick={() => setTab(item.id)}
+              className={`flex flex-col items-center gap-1 py-1 ${tab === item.id ? 'text-indigo-500' : (dark ? 'text-slate-500' : 'text-slate-400')}`}>
+              <item.icon size={20} />
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {showAdd && (
+        <div className="fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4" onClick={() => setShowAdd(false)}>
+          <div className={`rounded-3xl w-full max-w-md p-6 max-h-[85vh] overflow-y-auto ${dark ? 'bg-slate-800' : 'bg-white'}`} onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-bold text-lg">{editingTx ? t.editTx : t.addTx}</h3>
+              <button onClick={() => { setShowAdd(f
