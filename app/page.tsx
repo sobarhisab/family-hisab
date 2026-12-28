@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, Bell, LogOut, Globe, Moon, Sun, Trash2, Edit3 } from 'lucide-react';
+import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, LogOut, Globe, Moon, Sun } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
@@ -22,25 +22,17 @@ export default function HomePage() {
   const [cats, setCats] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
   const [txAmt, setTxAmt] = useState('');
   const [txCat, setTxCat] = useState('');
   const [txMember, setTxMember] = useState('');
   const [txNote, setTxNote] = useState('');
-  const [txDate, setTxDate] = useState(new Date().toISOString().slice(0, 10));
-  const [txAccount, setTxAccount] = useState('');
   const [voucher, setVoucher] = useState<File | null>(null);
   const [voucherPreview, setVoucherPreview] = useState('');
-  const [processingImg, setProcessingImg] = useState(false);
   const [supabase, setSupabase] = useState<any>(null);
-  const [chartMode, setChartMode] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
   const [profileName, setProfileName] = useState('');
-  const [showNote, setShowNote] = useState(false);
-  const [noteText, setNoteText] = useState('');
-  const [editingNote, setEditingNote] = useState<any>(null);
+  const [chartMode, setChartMode] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
 
   const t = T[lang];
 
@@ -76,28 +68,25 @@ export default function HomePage() {
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-    const [t1, c1, m1, n1, r1, a1, p1] = await Promise.all([
+    const [t1, c1, m1, n1, p1] = await Promise.all([
       client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
       client.from('categories').select('*').eq('user_id', uid),
       client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
       client.from('notes').select('*').order('created_at', { ascending: false }),
-      client.from('reminders').select('*').eq('status', 'pending').order('remind_at', { ascending: true }),
-      client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true),
       client.from('profiles').select('*').eq('id', uid).single()
     ]);
     setTxs(t1.data || []);
     setCats(c1.data || []);
     setMembers(m1.data || []);
     setNotes(n1.data || []);
-    setReminders(r1.data || []);
-    setAccounts(a1.data || []);
     if (p1.data?.full_name) setProfileName(p1.data.full_name);
   }
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    setLoading(true); setError('');
+    setLoading(true);
+    setError('');
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) setError(err.message);
     setLoading(false);
@@ -112,50 +101,42 @@ export default function HomePage() {
   async function pickVoucher(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setProcessingImg(true);
     try {
       const { blob, dataUrl } = await autoCropImage(file);
-      const croppedFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '_cropped.jpg', { type: 'image/jpeg' });
-      setVoucher(croppedFile);
+      const cropped = new File([blob], file.name, { type: 'image/jpeg' });
+      setVoucher(cropped);
       setVoucherPreview(dataUrl);
     } catch {
       setVoucher(file);
       setVoucherPreview(URL.createObjectURL(file));
     }
-    setProcessingImg(false);
   }
 
-  async function saveTransaction() {
+  async function saveTx() {
     if (!session || !txAmt || Number(txAmt) <= 0 || !supabase) return;
     setLoading(true);
     let voucherPath = null;
     if (voucher) {
-      const ext = voucher.name.split('.').pop() || 'jpg';
-      const path = `${session.user.id}/${Date.now()}.${ext}`;
+      const path = `${session.user.id}/${Date.now()}.jpg`;
       const { error: upErr } = await supabase.storage.from('vouchers').upload(path, voucher);
       if (!upErr) voucherPath = path;
     }
     await supabase.from('transactions').insert({
-      user_id: session.user.id, type: txType, amount: Number(txAmt),
-      category_id: txCat || null, member_id: txMember || null,
-      note: txNote || null, voucher_path: voucherPath,
-      transaction_date: txDate, account_id: txAccount || null
+      user_id: session.user.id,
+      type: txType,
+      amount: Number(txAmt),
+      category_id: txCat || null,
+      member_id: txMember || null,
+      note: txNote || null,
+      voucher_path: voucherPath
     });
-    setTxAmt(''); setTxNote(''); setVoucher(null); setVoucherPreview('');
+    setTxAmt('');
+    setTxNote('');
+    setVoucher(null);
+    setVoucherPreview('');
     setShowAdd(false);
     await loadAll(session.user.id);
     setLoading(false);
-  }
-
-  async function saveNote() {
-    if (!session || !noteText.trim() || !supabase) return;
-    if (editingNote) {
-      await supabase.from('notes').update({ content: noteText }).eq('id', editingNote.id);
-    } else {
-      await supabase.from('notes').insert({ user_id: session.user.id, content: noteText });
-    }
-    setNoteText(''); setEditingNote(null); setShowNote(false);
-    await loadAll(session.user.id);
   }
 
   if (!session) {
@@ -168,12 +149,28 @@ export default function HomePage() {
             <p className={`text-sm mt-1 ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{t.tagline}</p>
           </div>
           <form onSubmit={login} className="space-y-4">
-            <input type="email" placeholder={t.email} value={email} onChange={e => setEmail(e.target.value)}
-              className={`w-full px-4 py-3 rounded-xl border text-sm ${dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200'}`} required />
-            <input type="password" placeholder={t.password} value={password} onChange={e => setPassword(e.target.value)}
-              className={`w-full px-4 py-3 rounded-xl border text-sm ${dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200'}`} required />
-            {error && <p className="text-rose-500 text-xs">{error}</p>}
-            <button disabled={loading} className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50">
+            <input
+              type="email"
+              placeholder={t.email}
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className={`w-full px-4 py-3 rounded-xl border text-sm ${dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200'}`}
+              required
+            />
+            <input
+              type="password"
+              placeholder={t.password}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className={`w-full px-4 py-3 rounded-xl border text-sm ${dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200'}`}
+              required
+            />
+            {error ? <p className="text-rose-500 text-xs">{error}</p> : null}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50"
+            >
               {loading ? t.loggingIn : t.login}
             </button>
           </form>
@@ -185,27 +182,27 @@ export default function HomePage() {
   const totalIncome = txs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
   const totalExpense = txs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
   const netBalance = totalIncome - totalExpense;
-  const savingsRate = totalIncome > 0 ? (netBalance / totalIncome) * 100 : 0;
 
-  const expenseCats = cats.filter(c => c.type === 'expense').map(c => ({
-    ...c,
-    total: txs.filter(x => x.category_id === c.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0)
-  })).filter(c => c.total > 0).sort((a, b) => b.total - a.total);
+  const expenseCats = cats
+    .filter(c => c.type === 'expense')
+    .map(c => ({
+      ...c,
+      total: txs.filter(x => x.category_id === c.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0)
+    }))
+    .filter(c => c.total > 0);
 
   const pieData = expenseCats.map(c => ({
     name: lang === 'bn' ? c.name_bn : (c.name_en || c.name_bn),
-    value: c.total, color: c.color
+    value: c.total,
+    color: c.color
   }));
 
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const curYear = new Date().getFullYear();
-  const barData = chartMode === 'yearly'
-    ? [{ name: String(curYear), income: totalIncome, expense: totalExpense }]
-    : months.map((m, i) => ({
-        name: m,
-        income: txs.filter(x => x.type === 'income' && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0),
-        expense: txs.filter(x => x.type === 'expense' && new Date(x.transaction_date || x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0)
-      }));
+  const barData = months.map((m, i) => ({
+    name: m,
+    income: txs.filter(x => x.type === 'income' && new Date(x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0),
+    expense: txs.filter(x => x.type === 'expense' && new Date(x.created_at).getMonth() === i).reduce((s, x) => s + Number(x.amount), 0)
+  }));
 
   const bgCls = dark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900';
   const cardCls = dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100';
@@ -220,12 +217,10 @@ export default function HomePage() {
             <h1 className="text-xl font-bold">{profileName || t.myHisab}</h1>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
-              className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
+            <button onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')} className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
               <Globe size={16} />
             </button>
-            <button onClick={() => setDark(!dark)}
-              className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
+            <button onClick={() => setDark(!dark)} className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
@@ -244,25 +239,11 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className={`rounded-2xl p-4 border ${dark ? 'bg-blue-950/50 border-blue-900' : 'bg-blue-50 border-blue-100'}`}>
-                <p className={`text-xs ${dark ? 'text-blue-300' : 'text-blue-700'}`}>{t.netSavings}</p>
-                <p className={`text-xl font-bold mt-1 ${dark ? 'text-blue-100' : 'text-blue-900'}`}>৳{netBalance.toLocaleString('en-US')}</p>
-                <p className={`text-xs mt-1 ${dark ? 'text-blue-400' : 'text-blue-600'}`}>{savingsRate.toFixed(1)}%</p>
-              </div>
-              <div className={`rounded-2xl p-4 border ${dark ? 'bg-purple-950/50 border-purple-900' : 'bg-purple-50 border-purple-100'}`}>
-                <p className={`text-xs ${dark ? 'text-purple-300' : 'text-purple-700'}`}>{t.txCount}</p>
-                <p className={`text-xl font-bold mt-1 ${dark ? 'text-purple-100' : 'text-purple-900'}`}>{txs.length}</p>
-                <p className={`text-xs mt-1 ${dark ? 'text-purple-400' : 'text-purple-600'}`}>{t.totalEntries}</p>
-              </div>
-            </div>
-
             <div className={`rounded-2xl p-4 border ${cardCls}`}>
               <h3 className="font-bold text-sm mb-3">{t.incomeVsExpense}</h3>
               <div className="flex gap-2 mb-4">
                 {(['weekly', 'monthly', 'yearly'] as const).map(m => (
-                  <button key={m} onClick={() => setChartMode(m)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium ${chartMode === m ? 'bg-indigo-600 text-white' : dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                  <button key={m} onClick={() => setChartMode(m)} className={`px-3 py-1.5 rounded-full text-xs font-medium ${chartMode === m ? 'bg-indigo-600 text-white' : dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                     {m === 'weekly' ? t.weekly : m === 'monthly' ? t.monthly : t.yearly}
                   </button>
                 ))}
@@ -274,8 +255,8 @@ export default function HomePage() {
                     <XAxis dataKey="name" tick={{ fontSize: 10, fill: dark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: dark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={40} />
                     <Tooltip />
-                    <Bar dataKey="income" fill="#2563eb" radius={[4, 4, 0, 0]} name={t.income} />
-                    <Bar dataKey="expense" fill="#9333ea" radius={[4, 4, 0, 0]} name={t.expense} />
+                    <Bar dataKey="income" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="expense" fill="#9333ea" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -287,7 +268,7 @@ export default function HomePage() {
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={2}>
+                      <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={85}>
                         {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
                       </Pie>
                       <Tooltip />
@@ -312,7 +293,7 @@ export default function HomePage() {
                             {c?.icon || '📦'}
                           </div>
                           <div>
-                            <p className="text-sm font-semibold">{lang === 'bn' ? (c?.name_bn || 'অন্যান্য') : (c?.name_en || c?.name_bn || 'Other')}</p>
+                            <p className="text-sm font-semibold">{c?.name_bn || 'অন্যান্য'}</p>
                             <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{x.note || ''}</p>
                           </div>
                         </div>
@@ -344,8 +325,8 @@ export default function HomePage() {
                           {c?.icon || '📦'}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold">{lang === 'bn' ? (c?.name_bn || 'অন্যান্য') : (c?.name_en || c?.name_bn || 'Other')}</p>
-                          <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{x.transaction_date || new Date(x.created_at).toLocaleDateString()}</p>
+                          <p className="text-sm font-semibold">{c?.name_bn || 'অন্যান্য'}</p>
+                          <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{new Date(x.created_at).toLocaleDateString()}</p>
                         </div>
                       </div>
                       <p className={`text-sm font-bold ${x.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
@@ -381,11 +362,7 @@ export default function HomePage() {
 
         {tab === 'notes' && (
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="font-bold text-sm">{t.notebook} ({notes.length})</h3>
-              <button onClick={() => { setEditingNote(null); setNoteText(''); setShowNote(true); }}
-                className="text-xs px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold">+ {t.newNote}</button>
-            </div>
+            <h3 className="font-bold text-sm mb-3">{t.notebook} ({notes.length})</h3>
             {notes.length === 0 ? (
               <p className={`text-xs text-center py-6 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noNotes}</p>
             ) : (
@@ -405,16 +382,14 @@ export default function HomePage() {
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
             <h3 className="font-bold text-sm mb-4">{t.profile}</h3>
             <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{session.user.email}</p>
-            <button onClick={logout}
-              className="w-full mt-4 py-3 rounded-2xl bg-rose-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
+            <button onClick={logout} className="w-full mt-4 py-3 rounded-2xl bg-rose-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
               <LogOut size={16} /> {t.logout}
             </button>
           </div>
         )}
       </div>
 
-      <button onClick={() => setShowAdd(true)}
-        className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30">
+      <button onClick={() => setShowAdd(true)} className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30">
         <Plus size={26} />
       </button>
 
@@ -427,8 +402,7 @@ export default function HomePage() {
             { id: 'notes', icon: BookOpen, label: t.notes },
             { id: 'settings', icon: Settings, label: t.settings }
           ].map(item => (
-            <button key={item.id} onClick={() => setTab(item.id)}
-              className={`flex flex-col items-center gap-1 py-1 ${tab === item.id ? 'text-indigo-500' : (dark ? 'text-slate-500' : 'text-slate-400')}`}>
+            <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center gap-1 py-1 ${tab === item.id ? 'text-indigo-500' : (dark ? 'text-slate-500' : 'text-slate-400')}`}>
               <item.icon size={20} />
               <span className="text-[10px] font-medium">{item.label}</span>
             </button>
@@ -445,41 +419,25 @@ export default function HomePage() {
             </div>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => setTxType('expense')}
-                  className={`py-2.5 rounded-xl text-sm font-semibold ${txType === 'expense' ? 'bg-rose-500 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')}`}>{t.expense}</button>
-                <button onClick={() => setTxType('income')}
-                  className={`py-2.5 rounded-xl text-sm font-semibold ${txType === 'income' ? 'bg-emerald-500 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')}`}>{t.income}</button>
+                <button onClick={() => setTxType('expense')} className={`py-2.5 rounded-xl text-sm font-semibold ${txType === 'expense' ? 'bg-rose-500 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')}`}>{t.expense}</button>
+                <button onClick={() => setTxType('income')} className={`py-2.5 rounded-xl text-sm font-semibold ${txType === 'income' ? 'bg-emerald-500 text-white' : (dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')}`}>{t.income}</button>
               </div>
-              <input type="number" placeholder={t.amount} value={txAmt} onChange={e => setTxAmt(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
-              <select value={txCat} onChange={e => setTxCat(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}>
+              <input type="number" placeholder={t.amount} value={txAmt} onChange={e => setTxAmt(e.target.value)} className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
+              <select value={txCat} onChange={e => setTxCat(e.target.value)} className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}>
                 <option value="">{t.selectCat}</option>
                 {cats.filter(c => c.type === txType).map(c => (
-                  <option key={c.id} value={c.id}>{c.icon} {lang === 'bn' ? c.name_bn : (c.name_en || c.name_bn)}</option>
+                  <option key={c.id} value={c.id}>{c.icon} {c.name_bn}</option>
                 ))}
               </select>
-              <select value={txMember} onChange={e => setTxMember(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}>
+              <select value={txMember} onChange={e => setTxMember(e.target.value)} className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}>
                 <option value="">{t.whoSpent}</option>
                 {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
-              <select value={txAccount} onChange={e => setTxAccount(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}>
-                <option value="">{t.account}</option>
-                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-              <input type="date" value={txDate} onChange={e => setTxDate(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
-              <input placeholder={t.noteOptional} value={txNote} onChange={e => setTxNote(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
-
+              <input placeholder={t.noteOptional} value={txNote} onChange={e => setTxNote(e.target.value)} className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
               <div className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer ${dark ? 'border-slate-600' : 'border-slate-200'}`}>
                 <input type="file" accept="image/*" capture="environment" onChange={pickVoucher} className="hidden" id="voucherInput" />
                 <label htmlFor="voucherInput" className="cursor-pointer">
-                  {processingImg ? (
-                    <div className="text-sm text-indigo-500 py-2">{t.processing}</div>
-                  ) : voucherPreview ? (
+                  {voucherPreview ? (
                     <img src={voucherPreview} alt="preview" className="max-h-32 mx-auto rounded-lg" />
                   ) : (
                     <div className={`text-sm flex flex-col items-center gap-1 ${dark ? 'text-slate-400' : 'text-slate-400'}`}>
@@ -489,29 +447,13 @@ export default function HomePage() {
                   )}
                 </label>
               </div>
-
-              <button onClick={saveTransaction} disabled={loading}
-                className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50">
+              <button onClick={saveTx} disabled={loading} className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50">
                 {loading ? t.saving : t.save}
               </button>
             </div>
           </div>
         </div>
       )}
-
-      {showNote && (
-        <div className="fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4" onClick={() => setShowNote(false)}>
-          <div className={`rounded-3xl w-full max-w-md p-6 ${dark ? 'bg-slate-800' : 'bg-white'}`} onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-lg mb-3">{t.newNoteTitle}</h3>
-            <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={4}
-              placeholder={t.writeNote}
-              className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`} />
-            <div className="flex gap-2 mt-3">
-              <button onClick={() => setShowNote(false)} className={`flex-1 py-3 rounded-xl font-semibold text-sm ${dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{t.cancel}</button>
-              <button onClick={saveNote} className="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm">{t.save}</button>
-            </div>
-          </div>
-        </div>
-      )}
+    </div>
   );
 }
