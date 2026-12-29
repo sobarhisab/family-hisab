@@ -7,6 +7,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
 import TransactionsTab from './components/TransactionsTab';
+import DashboardTab from './component/DashboardTab';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
@@ -231,87 +232,16 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
       </div>
 
       <div className="p-4 space-y-4 max-w-md mx-auto">
-        {tab === 'home' && (
-          <>
-            <div className="bg-gradient-to-br from-indigo-600 to-violet-600 rounded-3xl p-6 text-white shadow-lg">
-              <p className="text-indigo-100 text-xs">{t.totalBalance}</p>
-              <h2 className="text-3xl font-bold mt-1">৳{netBalance.toLocaleString('en-US')}</h2>
-              <div className="flex gap-4 mt-4 text-xs">
-                <div className="flex items-center gap-1.5"><TrendingUp size={13} /> {t.income}: ৳{totalIncome.toLocaleString('en-US')}</div>
-                <div className="flex items-center gap-1.5"><TrendingDown size={13} /> {t.expense}: ৳{totalExpense.toLocaleString('en-US')}</div>
-              </div>
-            </div>
-
-            <div className={`rounded-2xl p-4 border ${cardCls}`}>
-              <h3 className="font-bold text-sm mb-3">{t.incomeVsExpense}</h3>
-              <div className="flex gap-2 mb-4">
-                {(['weekly', 'monthly', 'yearly'] as const).map(m => (
-                  <button key={m} onClick={() => setChartMode(m)} className={`px-3 py-1.5 rounded-full text-xs font-medium ${chartMode === m ? 'bg-indigo-600 text-white' : dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
-                    {m === 'weekly' ? t.weekly : m === 'monthly' ? t.monthly : t.yearly}
-                  </button>
-                ))}
-              </div>
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#334155' : '#e2e8f0'} vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: dark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: dark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} width={40} />
-                    <Tooltip />
-                    <Bar dataKey="income" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="expense" fill="#9333ea" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {pieData.length > 0 && (
-              <div className={`rounded-2xl p-4 border ${cardCls}`}>
-                <h3 className="font-bold text-sm mb-3">{t.expenseBreakdown}</h3>
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={85}>
-                        {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            <div className={`rounded-2xl p-4 border ${cardCls}`}>
-              <h3 className="font-bold text-sm mb-3">{t.recentTx}</h3>
-              {txs.length === 0 ? (
-                <p className={`text-xs text-center py-6 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noTx}</p>
-              ) : (
-                <div className="space-y-3">
-                  {txs.slice(0, 5).map(x => {
-                    const c = cats.find(y => y.id === x.category_id);
-                    return (
-                      <div key={x.id} className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: (c?.color || '#6366f1') + '20' }}>
-                            {c?.icon || '📦'}
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold">{c?.name_bn || 'অন্যান্য'}</p>
-                            <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{x.note || ''}</p>
-                          </div>
-                        </div>
-                        <p className={`text-sm font-bold ${x.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                          {x.type === 'income' ? '+' : '−'}৳{Number(x.amount).toLocaleString('en-US')}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
+       {tab === 'home' && (
+  <DashboardTab
+    txs={txs}
+    cats={cats}
+    members={members}
+    dark={dark}
+    lang={lang}
+    t={t}
+  />
+)}
        {tab === 'tx' && (
   <TransactionsTab
     txs={txs}
