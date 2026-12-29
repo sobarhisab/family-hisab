@@ -326,9 +326,6 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     onRefresh={() => loadAll(session.user.id)}
   />
 )}
-          </div>
-        )}
-
         {tab === 'family' && (
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
             <h3 className="font-bold text-sm mb-4">{t.familyMembers} ({members.length})</h3>
