@@ -6,7 +6,7 @@ import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, 
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
-
+import TransactionsTab from './components/TransactionsTab';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
@@ -22,6 +22,7 @@ export default function HomePage() {
   const [cats, setCats] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
   const [txAmt, setTxAmt] = useState('');
@@ -68,18 +69,20 @@ export default function HomePage() {
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-    const [t1, c1, m1, n1, p1] = await Promise.all([
-      client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
-      client.from('categories').select('*').eq('user_id', uid),
-      client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
-      client.from('notes').select('*').order('created_at', { ascending: false }),
-      client.from('profiles').select('*').eq('id', uid).single()
-    ]);
-    setTxs(t1.data || []);
-    setCats(c1.data || []);
-    setMembers(m1.data || []);
-    setNotes(n1.data || []);
-    if (p1.data?.full_name) setProfileName(p1.data.full_name);
+   const [t1, c1, m1, n1, p1, a1] = await Promise.all([
+  client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
+  client.from('categories').select('*').eq('user_id', uid),
+  client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
+  client.from('notes').select('*').order('created_at', { ascending: false }),
+  client.from('profiles').select('*').eq('id', uid).single(),
+  client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true)
+]);
+setTxs(t1.data || []);
+setCats(c1.data || []);
+setMembers(m1.data || []);
+setNotes(n1.data || []);
+setAccounts(a1.data || []);
+if (p1.data?.full_name) setProfileName(p1.data.full_name);
   }
 
   async function login(e: React.FormEvent) {
@@ -309,34 +312,20 @@ export default function HomePage() {
           </>
         )}
 
-        {tab === 'tx' && (
-          <div className={`rounded-2xl p-4 border ${cardCls}`}>
-            <h3 className="font-bold text-sm mb-4">{t.allTx} ({txs.length})</h3>
-            {txs.length === 0 ? (
-              <p className={`text-xs text-center py-10 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noTxAll}</p>
-            ) : (
-              <div className="space-y-3">
-                {txs.map(x => {
-                  const c = cats.find(y => y.id === x.category_id);
-                  return (
-                    <div key={x.id} className={`flex items-center justify-between py-2 border-b ${dark ? 'border-slate-700' : 'border-slate-50'}`}>
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: (c?.color || '#6366f1') + '20' }}>
-                          {c?.icon || '📦'}
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold">{c?.name_bn || 'অন্যান্য'}</p>
-                          <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{new Date(x.created_at).toLocaleDateString()}</p>
-                        </div>
-                      </div>
-                      <p className={`text-sm font-bold ${x.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                        {x.type === 'income' ? '+' : '−'}৳{Number(x.amount).toLocaleString('en-US')}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+       {tab === 'tx' && (
+  <TransactionsTab
+    txs={txs}
+    cats={cats}
+    members={members}
+    accounts={accounts}
+    session={session}
+    supabase={supabase}
+    dark={dark}
+    lang={lang}
+    t={t}
+    onRefresh={() => loadAll(session.user.id)}
+  />
+)}
           </div>
         )}
 
