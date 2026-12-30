@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, Bell, LogOut, Globe, Moon, Sun, Trash2, Edit3, Search, Eye, Target } from 'lucide-react';
+import NotesRemindersTab from './components/NotesRemindersTab';
+import ReportsTab from './components/ReportsTab';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
@@ -28,6 +30,7 @@ export default function HomePage() {
   const [budgets, setBudgets] = useState<any[]>([]);
   const [goals, setGoals] = useState<any[]>([]);
 const [transfers, setTransfers] = useState<any[]>([]);
+  const [reminders, setReminders] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
@@ -75,7 +78,7 @@ const [transfers, setTransfers] = useState<any[]>([]);
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-const [t1, c1, m1, n1, p1, a1, b1, g1, tr1] = await Promise.all([
+const [t1, c1, m1, n1, p1, a1, b1, g1, tr1, r1] = await Promise.all([
   client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
   client.from('categories').select('*').eq('user_id', uid),
   client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
@@ -84,7 +87,8 @@ const [t1, c1, m1, n1, p1, a1, b1, g1, tr1] = await Promise.all([
   client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true),
   client.from('budgets').select('*').eq('user_id', uid),
   client.from('savings_goals').select('*').eq('user_id', uid),
-client.from('transfers').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+client.from('transfers').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+ client.from('reminders').select('*').eq('status', 'pending').order('remind_at', { ascending: true }) 
 ]);
 setTxs(t1.data || []);
 setCats(c1.data || []);
@@ -93,7 +97,8 @@ setNotes(n1.data || []);
 setAccounts(a1.data || []);
 setBudgets(b1.data || []);
  setGoals(g1.data || []);
-setTransfers(tr1.data || []);   
+setTransfers(tr1.data || []);
+ setReminders(r1.data || []);   
 if (p1.data?.full_name) setProfileName(p1.data.full_name);
   }
 
@@ -314,24 +319,28 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     />
   </>
 )}
-        {tab === 'notes' && (
-          <div className={`rounded-2xl p-4 border ${cardCls}`}>
-            <h3 className="font-bold text-sm mb-3">{t.notebook} ({notes.length})</h3>
-            {notes.length === 0 ? (
-              <p className={`text-xs text-center py-6 ${dark ? 'text-slate-500' : 'text-slate-400'}`}>{t.noNotes}</p>
-            ) : (
-              <div className="space-y-3">
-                {notes.map(n => (
-                  <div key={n.id} className={`p-4 rounded-xl border-l-4 border-amber-400 ${dark ? 'bg-amber-950/30' : 'bg-amber-50'}`}>
-                    <p className="text-sm">{n.content}</p>
-                    <p className="text-xs text-slate-400 mt-2">{new Date(n.created_at).toLocaleDateString()}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
+       {tab === 'notes' && (
+  <NotesRemindersTab
+    notes={notes}
+    reminders={reminders}
+    session={session}
+    supabase={supabase}
+    dark={dark}
+    lang={lang}
+    t={t}
+    onRefresh={() => loadAll(session.user.id)}
+  />
+)}
+{tab === 'reports' && (
+  <ReportsTab
+    txs={txs}
+    cats={cats}
+    members={members}
+    dark={dark}
+    lang={lang}
+    t={t}
+  />
+)}
         {tab === 'settings' && (
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
             <h3 className="font-bold text-sm mb-4">{t.profile}</h3>
@@ -348,12 +357,13 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
       </button>
 
       <div className={`fixed bottom-0 left-0 right-0 border-t z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
-        <div className="max-w-md mx-auto grid grid-cols-6 py-2">
+       <div className="max-w-md mx-auto grid grid-cols-7 py-2">
           {[
             { id: 'home', icon: Home, label: t.home },
             { id: 'tx', icon: List, label: t.tx },
             { id: 'family', icon: Users, label: t.family },
             { id: 'notes', icon: BookOpen, label: t.notes },
+      { id: 'reports', icon: FileText, label: t.reports },
      { id: 'budget', icon: Target, label: t.budgets },
             { id: 'settings', icon: Settings, label: t.settings }
           ].map(item => (
