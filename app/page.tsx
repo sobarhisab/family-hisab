@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, LogOut, Globe, Moon, Sun } from 'lucide-react';
+import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, Bell, LogOut, Globe, Moon, Sun, Trash2, Edit3, Search, Eye, Target } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
