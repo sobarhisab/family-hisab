@@ -8,6 +8,7 @@ import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
 import TransactionsTab from './components/TransactionsTab';
 import DashboardTab from './component/DashboardTab';
+import BudgetTab from './components/BudgetTab';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [cats, setCats] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
+  const [budgets, setBudgets] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
@@ -70,19 +72,21 @@ export default function HomePage() {
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-   const [t1, c1, m1, n1, p1, a1] = await Promise.all([
+  const [t1, c1, m1, n1, p1, a1, b1] = await Promise.all([
   client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
   client.from('categories').select('*').eq('user_id', uid),
   client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
   client.from('notes').select('*').order('created_at', { ascending: false }),
   client.from('profiles').select('*').eq('id', uid).single(),
-  client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true)
+  client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true),
+  client.from('budgets').select('*').eq('user_id', uid)  
 ]);
 setTxs(t1.data || []);
 setCats(c1.data || []);
 setMembers(m1.data || []);
 setNotes(n1.data || []);
 setAccounts(a1.data || []);
+setBudgets(b1.data || []);    
 if (p1.data?.full_name) setProfileName(p1.data.full_name);
   }
 
@@ -256,6 +260,19 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     onRefresh={() => loadAll(session.user.id)}
   />
 )}
+  {tab === 'budget' && (
+  <BudgetTab
+    budgets={budgets}
+    cats={cats}
+    txs={txs}
+    session={session}
+    supabase={supabase}
+    dark={dark}
+    lang={lang}
+    t={t}
+    onRefresh={() => loadAll(session.user.id)}
+  />
+)}
         {tab === 'family' && (
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
             <h3 className="font-bold text-sm mb-4">{t.familyMembers} ({members.length})</h3>
@@ -310,12 +327,13 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
       </button>
 
       <div className={`fixed bottom-0 left-0 right-0 border-t z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
-        <div className="max-w-md mx-auto grid grid-cols-5 py-2">
+        <div className="max-w-md mx-auto grid grid-cols-6 py-2">
           {[
             { id: 'home', icon: Home, label: t.home },
             { id: 'tx', icon: List, label: t.tx },
             { id: 'family', icon: Users, label: t.family },
             { id: 'notes', icon: BookOpen, label: t.notes },
+     { id: 'budget', icon: Target, label: t.budgets },
             { id: 'settings', icon: Settings, label: t.settings }
           ].map(item => (
             <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center gap-1 py-1 ${tab === item.id ? 'text-indigo-500' : (dark ? 'text-slate-500' : 'text-slate-400')}`}>
