@@ -9,6 +9,7 @@ import { autoCropImage } from './helpers';
 import TransactionsTab from './components/TransactionsTab';
 import DashboardTab from './component/DashboardTab';
 import BudgetTab from './components/BudgetTab';
+import GoalsTransferTab from './components/GoalsTransferTab';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
@@ -25,6 +26,8 @@ export default function HomePage() {
   const [members, setMembers] = useState<any[]>([]);
   const [notes, setNotes] = useState<any[]>([]);
   const [budgets, setBudgets] = useState<any[]>([]);
+  const [goals, setGoals] = useState<any[]>([]);
+const [transfers, setTransfers] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [txType, setTxType] = useState<'income' | 'expense'>('expense');
@@ -72,21 +75,25 @@ export default function HomePage() {
 
   async function loadAll(uid: string, client: any = supabase) {
     if (!client) return;
-  const [t1, c1, m1, n1, p1, a1, b1] = await Promise.all([
+const [t1, c1, m1, n1, p1, a1, b1, g1, tr1] = await Promise.all([
   client.from('transactions').select('*').order('created_at', { ascending: false }).limit(200),
   client.from('categories').select('*').eq('user_id', uid),
   client.from('family_members').select('*').eq('user_id', uid).eq('is_active', true),
   client.from('notes').select('*').order('created_at', { ascending: false }),
   client.from('profiles').select('*').eq('id', uid).single(),
   client.from('accounts').select('*').eq('user_id', uid).eq('is_active', true),
-  client.from('budgets').select('*').eq('user_id', uid)  
+  client.from('budgets').select('*').eq('user_id', uid),
+  client.from('savings_goals').select('*').eq('user_id', uid),
+client.from('transfers').select('*').eq('user_id', uid).order('created_at', { ascending: false })
 ]);
 setTxs(t1.data || []);
 setCats(c1.data || []);
 setMembers(m1.data || []);
 setNotes(n1.data || []);
 setAccounts(a1.data || []);
-setBudgets(b1.data || []);    
+setBudgets(b1.data || []);
+ setGoals(g1.data || []);
+setTransfers(tr1.data || []);   
 if (p1.data?.full_name) setProfileName(p1.data.full_name);
   }
 
@@ -273,26 +280,40 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     onRefresh={() => loadAll(session.user.id)}
   />
 )}
-        {tab === 'family' && (
-          <div className={`rounded-2xl p-4 border ${cardCls}`}>
-            <h3 className="font-bold text-sm mb-4">{t.familyMembers} ({members.length})</h3>
-            <div className="grid grid-cols-2 gap-3">
-              {members.map(m => {
-                const spent = txs.filter(x => x.member_id === m.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
-                return (
-                  <div key={m.id} className="p-4 rounded-2xl" style={{ background: m.color + '15' }}>
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm mb-2" style={{ background: m.color }}>
-                      {m.name.charAt(0)}
-                    </div>
-                    <p className="text-sm font-bold">{m.name}</p>
-                    <p className={`text-xs mt-1 ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{t.spent}: ৳{spent.toLocaleString('en-US')}</p>
-                  </div>
-                );
-              })}
+       {tab === 'family' && (
+  <>
+    <div className={`rounded-2xl p-4 border ${cardCls}`}>
+      <h3 className="font-bold text-sm mb-4">{t.familyMembers} ({members.length})</h3>
+      <div className="grid grid-cols-2 gap-3">
+        {members.map(m => {
+          const spent = txs.filter(x => x.member_id === m.id && x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+          return (
+            <div key={m.id} className="p-4 rounded-2xl" style={{ background: m.color + '15' }}>
+              <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-sm mb-2" style={{ background: m.color }}>
+                {m.name.charAt(0)}
+              </div>
+              <p className="text-sm font-bold">{m.name}</p>
+              <p className={`text-xs mt-1 ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{t.spent}: ৳{spent.toLocaleString('en-US')}</p>
             </div>
-          </div>
-        )}
+          );
+        })}
+      </div>
+    </div>
 
+    <GoalsTransferTab
+      goals={goals}
+      transfers={transfers}
+      accounts={accounts}
+      txs={txs}
+      session={session}
+      supabase={supabase}
+      dark={dark}
+      lang={lang}
+      t={t}
+      onRefresh={() => loadAll(session.user.id)}
+    />
+  </>
+)}
         {tab === 'notes' && (
           <div className={`rounded-2xl p-4 border ${cardCls}`}>
             <h3 className="font-bold text-sm mb-3">{t.notebook} ({notes.length})</h3>
