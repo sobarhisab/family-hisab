@@ -344,13 +344,13 @@ export default function SettingsTab(props: any) {
         <div className="flex justify-between items-center mb-3">
           <h3 className="font-bold text-sm flex items-center gap-2">
             <Wallet size={16} className="text-indigo-500" />
-            {t.accounts || 'অ্যাকাউন্ট'} ({accounts.length})
+            {t.accounts || (lang === 'bn' ? 'অ্যাকাউন্ট' : 'Accounts')} ({accounts.length})
           </h3>
           <button
             onClick={() => setShowAcc(true)}
             className="text-xs px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold flex items-center gap-1"
           >
-            <Plus size={12} /> নতুন
+            <Plus size={12} /> {lang === 'bn' ? 'নতুন' : 'Add Account'}
           </button>
         </div>
 
