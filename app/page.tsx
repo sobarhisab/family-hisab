@@ -10,6 +10,8 @@ import TransactionsTab from './components/TransactionsTab';
 import DashboardTab from './component/DashboardTab';
 import BudgetTab from './components/BudgetTab';
 import GoalsTransferTab from './components/GoalsTransferTab';
+import { T, Lang } from './translations';
+import { autoCropImage } from './helpers';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
