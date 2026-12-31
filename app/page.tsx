@@ -118,18 +118,27 @@ async function register(e: React.FormEvent) {
   if (!supabase) return;
   setLoading(true);
   setError('');
-  const { error: err } = await supabase.auth.signUp({
+
+  const { data, error: err } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: window.location.origin,
+      emailRedirectTo: `${window.location.origin}/`,
     },
   });
+
   if (err) {
     setError(err.message);
-  } else {
-    setError('অ্যাকাউন্ট তৈরি হয়েছে! ইমেইল চেক করে কনফার্ম করুন।');
+    setLoading(false);
+    return;
   }
+
+  if (data?.session) {
+    await supabase.auth.signOut();
+  }
+
+  setPassword('');
+  setError('অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল ভেরিফাই করে (চালু থাকলে) Email ও Password দিয়ে Login করুন।');
   setLoading(false);
 }
   async function logout() {
