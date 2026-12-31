@@ -393,8 +393,8 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
         </div>
       </div>
     </div>
-  );
-}   
+  
+ 
 
       <button onClick={() => setShowAdd(true)} className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30">
         <Plus size={26} />
