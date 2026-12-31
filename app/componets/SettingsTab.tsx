@@ -379,7 +379,7 @@ async function handleChangePassword() {
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
   <div className="space-y-2">
     <label className="text-xs font-medium">
-      {lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New Password'}
+{lang === 'bn' ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Password'}
     </label>
     <input
   type="password"
