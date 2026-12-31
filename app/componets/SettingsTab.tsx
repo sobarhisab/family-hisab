@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save, X } from 'lucide-react';
+import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save, X, Camera } from 'lucide-react';
 
 export default function SettingsTab(props: any) {
   const {
@@ -25,6 +25,8 @@ export default function SettingsTab(props: any) {
 
   const [nameInput, setNameInput] = useState(profileName);
   const [loading, setLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // Member form
   const [showMember, setShowMember] = useState(false);
@@ -38,7 +40,7 @@ export default function SettingsTab(props: any) {
   const [catType, setCatType] = useState<'income' | 'expense'>('expense');
   const [catIcon, setCatIcon] = useState('📦');
 
-  // Account form (নতুন)
+  // Account form
   const [showAcc, setShowAcc] = useState(false);
   const [accName, setAccName] = useState('');
   const [accType, setAccType] = useState('mobile_banking');
@@ -49,8 +51,85 @@ export default function SettingsTab(props: any) {
     setNameInput(profileName);
   }, [profileName]);
 
+  useEffect(() => {
+    if (!supabase || !session?.user?.id) return;
+    supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('id', session.user.id)
+      .single()
+      .then(({ data }: any) => {
+        if (data?.avatar_url) setAvatarUrl(data.avatar_url);
+      });
+  }, [supabase, session]);
+
   const cardCls = dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100';
   const inputCls = dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200';
+
+  /* ===== Avatar resize (300x300 center crop) ===== */
+  async function resizeAvatar(file: File): Promise<Blob> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const size = 300;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          resolve(file);
+          return;
+        }
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(url);
+            resolve(blob || file);
+          },
+          'image/jpeg',
+          0.85
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  }
+
+  async function uploadAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !session || !supabase) return;
+    setUploadingAvatar(true);
+    try {
+      const blob = await resizeAvatar(file);
+      const path = `${session.user.id}/avatar_${Date.now()}.jpg`;
+      const { error: upErr } = await supabase.storage
+        .from('avatars')
+        .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+
+      if (!upErr) {
+        const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+        const publicUrl = urlData?.publicUrl;
+        if (publicUrl) {
+          await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', session.user.id);
+          setAvatarUrl(publicUrl);
+          if (onRefresh) await onRefresh();
+        }
+      } else {
+        alert(lang === 'bn' ? 'ছবি আপলোডে সমস্যা হয়েছে: ' + upErr.message : 'Upload error: ' + upErr.message);
+      }
+    } catch {
+      alert(lang === 'bn' ? 'ছবি আপলোডে সমস্যা হয়েছে' : 'Failed to upload image');
+    }
+    setUploadingAvatar(false);
+  }
 
   async function saveProfile() {
     if (!session || !supabase || !nameInput.trim()) return;
@@ -112,7 +191,6 @@ export default function SettingsTab(props: any) {
     await onRefresh();
   }
 
-  // নতুন অ্যাকাউন্ট যোগ
   async function addAccount() {
     if (!session || !accName.trim() || !supabase) return;
     setLoading(true);
@@ -159,12 +237,56 @@ export default function SettingsTab(props: any) {
 
   return (
     <div className="space-y-4">
-      {/* ===== Profile ===== */}
+      {/* ===== Profile with Avatar ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
-        <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+        <h3 className="font-bold text-sm mb-4 flex items-center gap-2">
           <User size={16} className="text-indigo-500" />
           {t.profile || 'প্রোফাইল'}
         </h3>
+
+        <div className="flex items-center gap-4 mb-4">
+          <div className="relative">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt="avatar"
+                className="w-20 h-20 rounded-full object-cover border-2 border-indigo-500 shadow"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-full bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold shadow">
+                {(nameInput || session?.user?.email || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
+
+            <label
+              htmlFor="avatarInput"
+              className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center cursor-pointer shadow-md border-2 border-white dark:border-slate-800"
+            >
+              <Camera size={14} />
+            </label>
+            <input
+              id="avatarInput"
+              type="file"
+              accept="image/*"
+              onChange={uploadAvatar}
+              className="hidden"
+            />
+          </div>
+
+          <div className="flex-1">
+            <p className="text-sm font-bold">{nameInput || 'আপনার নাম'}</p>
+            <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{session?.user?.email}</p>
+            {uploadingAvatar ? (
+              <p className="text-[11px] text-indigo-500 mt-1">
+                {lang === 'bn' ? 'ছবি আপলোড হচ্ছে...' : 'Uploading...'}
+              </p>
+            ) : (
+              <p className={`text-[11px] mt-1 ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {lang === 'bn' ? 'ক্যামেরা আইকনে ক্লিক করে ছবি বদলান' : 'Click camera icon to change photo'}
+              </p>
+            )}
+          </div>
+        </div>
 
         <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
           {t.myInfo || 'আমার তথ্য'}
@@ -184,9 +306,6 @@ export default function SettingsTab(props: any) {
             <Save size={14} /> {t.save || 'সেভ'}
           </button>
         </div>
-        <p className={`text-xs mt-2 ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-          {session?.user?.email}
-        </p>
       </div>
 
       {/* ===== Language & Theme ===== */}
@@ -220,7 +339,7 @@ export default function SettingsTab(props: any) {
         </div>
       </div>
 
-      {/* ===== Accounts (নতুন যোগের সুবিধাসহ) ===== */}
+      {/* ===== Accounts ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
         <div className="flex justify-between items-center mb-3">
           <h3 className="font-bold text-sm flex items-center gap-2">
@@ -357,7 +476,7 @@ export default function SettingsTab(props: any) {
         <LogOut size={16} /> {t.logout || 'লগআউট'}
       </button>
 
-      {/* ===== Add Account Modal (নতুন) ===== */}
+      {/* ===== Add Account Modal ===== */}
       {showAcc && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
