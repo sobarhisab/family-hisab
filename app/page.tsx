@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, Bell, LogOut, Globe, Moon, Sun, Trash2, Edit3, Search, Eye, Target, FileText } from 'lucide-react';
 import NotesRemindersTab from './components/NotesRemindersTab';
 import ReportsTab from './components/ReportsTab';
+import SettingsTab from './components/SettingsTab';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { T, Lang } from './translations';
 import { autoCropImage } from './helpers';
@@ -341,16 +342,26 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     t={t}
   />
 )}
-        {tab === 'settings' && (
-          <div className={`rounded-2xl p-4 border ${cardCls}`}>
-            <h3 className="font-bold text-sm mb-4">{t.profile}</h3>
-            <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{session.user.email}</p>
-            <button onClick={logout} className="w-full mt-4 py-3 rounded-2xl bg-rose-500 text-white font-semibold text-sm flex items-center justify-center gap-2">
-              <LogOut size={16} /> {t.logout}
-            </button>
-          </div>
-        )}
-      </div>
+      {tab === 'settings' && (
+  <SettingsTab
+    session={session}
+    supabase={supabase}
+    profileName={profileName}
+    setProfileName={setProfileName}
+    members={members}
+    cats={cats}
+    accounts={accounts}
+    txs={txs}
+    transfers={transfers}
+    dark={dark}
+    setDark={setDark}
+    lang={lang}
+    setLang={setLang}
+    t={t}
+    onRefresh={() => loadAll(session.user.id)}
+    onLogout={logout}
+  />
+)}
 
       <button onClick={() => setShowAdd(true)} className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30">
         <Plus size={26} />
