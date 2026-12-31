@@ -113,7 +113,25 @@ if (p1.data?.avatar_url) setAvatarUrl(p1.data.avatar_url);
     if (err) setError(err.message);
     setLoading(false);
   }
-
+async function register(e: React.FormEvent) {
+  e.preventDefault();
+  if (!supabase) return;
+  setLoading(true);
+  setError('');
+  const { error: err } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: window.location.origin,
+    },
+  });
+  if (err) {
+    setError(err.message);
+  } else {
+    setError('অ্যাকাউন্ট তৈরি হয়েছে! ইমেইল চেক করে কনফার্ম করুন।');
+  }
+  setLoading(false);
+}
   async function logout() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -195,6 +213,14 @@ if (p1.data?.avatar_url) setAvatarUrl(p1.data.avatar_url);
             >
               {loading ? t.loggingIn : t.login}
             </button>
+            <button
+  type="button"
+  onClick={(e) => register(e as any)}
+  disabled={loading}
+  className="w-full mt-2 rounded-xl border border-indigo-400 py-3 text-indigo-200 font-semibold text-sm disabled:opacity-50"
+>
+  {loading ? 'Please wait...' : 'Sign Up'}
+</button>
           </form>
         </div>
       </div>
