@@ -362,7 +362,7 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     onLogout={logout}
   />
 )}
-     </div>
+     
 
       <div className={`fixed bottom-0 left-0 right-0 border-t z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
         <div className="max-w-md mx-auto grid grid-cols-7 py-2">
