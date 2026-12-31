@@ -66,6 +66,37 @@ export default function SettingsTab(props: any) {
   const cardCls = dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100';
   const inputCls = dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200';
 
+  const [newPassword, setNewPassword] = useState('');
+const [pwLoading, setPwLoading] = useState(false);
+const [pwMsg, setPwMsg] = useState('');
+
+async function handleChangePassword() {
+  if (!supabase) return;
+  if (newPassword.length < 6) {
+    setPwMsg(
+      lang === 'bn'
+        ? 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'
+        : 'Password must be at least 6 characters.'
+    );
+    return;
+  }
+  setPwLoading(true);
+  setPwMsg('');
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  setPwLoading(false);
+
+  if (error) {
+    setPwMsg(error.message);
+  } else {
+    setNewPassword('');
+    setPwMsg(
+      lang === 'bn'
+        ? 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।'
+        : 'Password changed successfully.'
+    );
+  }
+}
   /* ===== Avatar resize (300x300 center crop) ===== */
   async function resizeAvatar(file: File): Promise<Blob> {
     return new Promise((resolve) => {
@@ -308,6 +339,31 @@ export default function SettingsTab(props: any) {
         </div>
       </div>
 
+      <div className={`rounded-2xl p-4 border ${cardCls}`}>
+  <div className="space-y-2">
+    <label className="text-xs font-medium">
+      {lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New Password'}
+    </label>
+    <div className="flex gap-2">
+      <input
+        type="password"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        placeholder={lang === 'bn' ? 'নতুন পাসওয়ার্ড লিখুন' : 'Enter new password'}
+        className={`flex-1 px-3 py-2 rounded-xl border text-sm ${inputCls}`}
+      />
+      <button
+        type="button"
+        onClick={handleChangePassword}
+        disabled={pwLoading}
+        className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50"
+      >
+        {pwLoading ? '...' : lang === 'bn' ? 'পরিবর্তন' : 'Change'}
+      </button>
+    </div>
+    {pwMsg && <p className="text-xs text-indigo-400">{pwMsg}</p>}
+  </div>
+</div>
       {/* ===== Language & Theme ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
         <h3 className="font-bold text-sm mb-3">{t.general || 'সাধারণ'}</h3>
