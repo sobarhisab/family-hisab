@@ -7,7 +7,7 @@ import NotesRemindersTab from './components/NotesRemindersTab';
 import ReportsTab from './components/ReportsTab';
 import SettingsTab from './componets/SettingsTab';
 import TransactionsTab from './components/TransactionsTab';
-import DashboardTab from './DashboardTab';
+import DashboardTab from './components/DashboardTab';
 import BudgetTab from './components/BudgetTab';
 import GoalsTransferTab from './components/GoalsTransferTab';
 export const dynamic = 'force-dynamic';
