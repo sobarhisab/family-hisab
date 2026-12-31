@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save } from 'lucide-react';
+import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save, X } from 'lucide-react';
 
 export default function SettingsTab(props: any) {
   const {
@@ -37,6 +37,13 @@ export default function SettingsTab(props: any) {
   const [catEn, setCatEn] = useState('');
   const [catType, setCatType] = useState<'income' | 'expense'>('expense');
   const [catIcon, setCatIcon] = useState('📦');
+
+  // Account form (নতুন)
+  const [showAcc, setShowAcc] = useState(false);
+  const [accName, setAccName] = useState('');
+  const [accType, setAccType] = useState('mobile_banking');
+  const [accBalance, setAccBalance] = useState('');
+  const [accColor, setAccColor] = useState('#10b981');
 
   useEffect(() => {
     setNameInput(profileName);
@@ -102,6 +109,32 @@ export default function SettingsTab(props: any) {
     if (!supabase) return;
     if (!confirm(lang === 'bn' ? 'ক্যাটাগরি মুছে ফেলবেন?' : 'Delete this category?')) return;
     await supabase.from('categories').delete().eq('id', id);
+    await onRefresh();
+  }
+
+  // নতুন অ্যাকাউন্ট যোগ
+  async function addAccount() {
+    if (!session || !accName.trim() || !supabase) return;
+    setLoading(true);
+    await supabase.from('accounts').insert({
+      user_id: session.user.id,
+      name: accName.trim(),
+      type: accType,
+      balance: Number(accBalance || 0),
+      color: accColor,
+      is_active: true
+    });
+    setAccName('');
+    setAccBalance('');
+    setShowAcc(false);
+    await onRefresh();
+    setLoading(false);
+  }
+
+  async function deleteAccount(id: string) {
+    if (!supabase) return;
+    if (!confirm(lang === 'bn' ? 'অ্যাকাউন্টটি মুছে ফেলবেন?' : 'Delete this account?')) return;
+    await supabase.from('accounts').update({ is_active: false }).eq('id', id);
     await onRefresh();
   }
 
@@ -187,6 +220,57 @@ export default function SettingsTab(props: any) {
         </div>
       </div>
 
+      {/* ===== Accounts (নতুন যোগের সুবিধাসহ) ===== */}
+      <div className={`rounded-2xl p-4 border ${cardCls}`}>
+        <div className="flex justify-between items-center mb-3">
+          <h3 className="font-bold text-sm flex items-center gap-2">
+            <Wallet size={16} className="text-indigo-500" />
+            {t.accounts || 'অ্যাকাউন্ট'} ({accounts.length})
+          </h3>
+          <button
+            onClick={() => setShowAcc(true)}
+            className="text-xs px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold flex items-center gap-1"
+          >
+            <Plus size={12} /> নতুন
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {accounts.map((a: any) => {
+            const bal = getAccountBalance(a.id);
+            return (
+              <div key={a.id} className={`flex items-center justify-between p-2.5 rounded-xl ${dark ? 'bg-slate-700/50' : 'bg-slate-50'}`}>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center"
+                    style={{ background: (a.color || '#6366f1') + '20' }}
+                  >
+                    💳
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">{a.name}</p>
+                    <p className={`text-[10px] capitalize ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {String(a.type || '').replace('_', ' ')}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`text-sm font-bold ${bal < 0 ? 'text-rose-500' : ''}`}>
+                    ৳{bal.toLocaleString('en-US')}
+                  </span>
+                  <button
+                    onClick={() => deleteAccount(a.id)}
+                    className="p-1.5 rounded-lg bg-rose-100 text-rose-600"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* ===== Family Members ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
         <div className="flex justify-between items-center mb-3">
@@ -265,41 +349,6 @@ export default function SettingsTab(props: any) {
         </div>
       </div>
 
-      {/* ===== Accounts ===== */}
-      <div className={`rounded-2xl p-4 border ${cardCls}`}>
-        <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
-          <Wallet size={16} className="text-indigo-500" />
-          {t.accounts || 'অ্যাকাউন্ট'} ({accounts.length})
-        </h3>
-
-        <div className="space-y-2">
-          {accounts.map((a: any) => {
-            const bal = getAccountBalance(a.id);
-            return (
-              <div key={a.id} className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center"
-                    style={{ background: (a.color || '#6366f1') + '20' }}
-                  >
-                    💳
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium">{a.name}</p>
-                    <p className={`text-[10px] capitalize ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {String(a.type || '').replace('_', ' ')}
-                    </p>
-                  </div>
-                </div>
-                <span className={`text-sm font-bold ${bal < 0 ? 'text-rose-500' : ''}`}>
-                  ৳{bal.toLocaleString('en-US')}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* ===== Logout ===== */}
       <button
         onClick={onLogout}
@@ -307,6 +356,74 @@ export default function SettingsTab(props: any) {
       >
         <LogOut size={16} /> {t.logout || 'লগআউট'}
       </button>
+
+      {/* ===== Add Account Modal (নতুন) ===== */}
+      {showAcc && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
+          onClick={() => setShowAcc(false)}
+        >
+          <div
+            className={`rounded-3xl w-full max-w-md p-6 ${dark ? 'bg-slate-800' : 'bg-white'}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-3">
+              <h3 className="font-bold text-lg">নতুন অ্যাকাউন্ট</h3>
+              <button onClick={() => setShowAcc(false)}><X size={20} /></button>
+            </div>
+            <div className="space-y-3">
+              <input
+                placeholder="অ্যাকাউন্টের নাম (যেমন: বিকাশ / নগদ / রকেট)"
+                value={accName}
+                onChange={(e) => setAccName(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
+              />
+              <select
+                value={accType}
+                onChange={(e) => setAccType(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
+              >
+                <option value="mobile_banking">মোবাইল ব্যাংকিং (বিকাশ/নগদ/রকেট)</option>
+                <option value="cash">ক্যাশ / নগদ টাকা</option>
+                <option value="bank">ব্যাংক অ্যাকাউন্ট</option>
+              </select>
+              <input
+                type="number"
+                placeholder="বর্তমান ব্যালেন্স (ঐচ্ছিক)"
+                value={accBalance}
+                onChange={(e) => setAccBalance(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
+              />
+              <div className="flex items-center gap-3">
+                <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>রঙ:</label>
+                <input
+                  type="color"
+                  value={accColor}
+                  onChange={(e) => setAccColor(e.target.value)}
+                  className="w-14 h-10 rounded-xl border cursor-pointer"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={() => setShowAcc(false)}
+                  className={`flex-1 py-3 rounded-xl font-semibold text-sm ${
+                    dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {t.cancel || 'বাতিল'}
+                </button>
+                <button
+                  onClick={addAccount}
+                  disabled={loading}
+                  className="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50"
+                >
+                  {loading ? (t.saving || 'সেভ হচ্ছে...') : (t.save || 'সেভ')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ===== Add Member Modal ===== */}
       {showMember && (
