@@ -67,28 +67,65 @@ export default function SettingsTab(props: any) {
   const inputCls = dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200';
 
   const [newPassword, setNewPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
 const [pwLoading, setPwLoading] = useState(false);
 const [pwMsg, setPwMsg] = useState('');
 
 async function handleChangePassword() {
   if (!supabase) return;
-  if (newPassword.length < 6) {
+
+  const email = session?.user?.email;
+  if (!email) {
+    setPwMsg(lang === 'bn' ? 'ইমেইল পাওয়া যায়নি।' : 'User email not found.');
+    return;
+  }
+
+  if (!currentPassword) {
     setPwMsg(
       lang === 'bn'
-        ? 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'
-        : 'Password must be at least 6 characters.'
+        ? 'বর্তমান পাসওয়ার্ড লিখুন।'
+        : 'Please enter your current password.'
     );
     return;
   }
+
+  if (newPassword.length < 6) {
+    setPwMsg(
+      lang === 'bn'
+        ? 'কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।'
+        : 'New password must be at least 6 characters.'
+    );
+    return;
+  }
+
   setPwLoading(true);
   setPwMsg('');
 
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email,
+    password: currentPassword,
+  });
+
+  if (signInError) {
+    setPwLoading(false);
+    setPwMsg(
+      lang === 'bn'
+        ? 'বর্তমান পাসওয়ার্ড সঠিক নয়।'
+        : 'Current password is incorrect.'
+    );
+    return;
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
   setPwLoading(false);
 
-  if (error) {
-    setPwMsg(error.message);
+  if (updateError) {
+    setPwMsg(updateError.message);
   } else {
+    setCurrentPassword('');
     setNewPassword('');
     setPwMsg(
       lang === 'bn'
@@ -344,6 +381,13 @@ async function handleChangePassword() {
     <label className="text-xs font-medium">
       {lang === 'bn' ? 'নতুন পাসওয়ার্ড' : 'New Password'}
     </label>
+    <input
+  type="password"
+  value={currentPassword}
+  onChange={(e) => setCurrentPassword(e.target.value)}
+  placeholder={lang === 'bn' ? 'বর্তমান পাসওয়ার্ড' : 'Current password'}
+  className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`}
+/>
     <div className="flex gap-2">
       <input
         type="password"
@@ -361,7 +405,15 @@ async function handleChangePassword() {
         {pwLoading ? '...' : lang === 'bn' ? 'পরিবর্তন' : 'Change'}
       </button>
     </div>
-    {pwMsg && <p className="text-xs text-indigo-400">{pwMsg}</p>}
+    <div className="flex items-center justify-between pt-1">
+  {pwMsg ? <p className="text-xs text-indigo-400">{pwMsg}</p> : <span />}
+  <a
+    href="/reset-password"
+    className="text-xs text-indigo-300 hover:underline"
+  >
+    {lang === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?'}
+  </a>
+</div>
   </div>
 </div>
       {/* ===== Language & Theme ===== */}
