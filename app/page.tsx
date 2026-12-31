@@ -3,16 +3,13 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { Home, List, Users, BookOpen, Settings, Plus, TrendingUp, TrendingDown, Camera, X, Bell, LogOut, Globe, Moon, Sun, Trash2, Edit3, Search, Eye, Target, FileText } from 'lucide-react';
-import NotesRemindersTab from './componets/NotesRemindersTab';
-import ReportsTab from './componets/ReportsTab';
+import NotesRemindersTab from './components/NotesRemindersTab';
+import ReportsTab from './components/ReportsTab';
 import SettingsTab from './componets/SettingsTab';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { T, Lang } from './translations';
-import { autoCropImage } from './helpers';
-import TransactionsTab from './componets/TransactionsTab';
-import DashboardTab from './componet/DashboardTab';
-import BudgetTab from './componets/BudgetTab';
-import GoalsTransferTab from './componets/GoalsTransferTab';
+import TransactionsTab from './components/TransactionsTab';
+import DashboardTab from './DashboardTab';
+import BudgetTab from './components/BudgetTab';
+import GoalsTransferTab from './components/GoalsTransferTab';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
