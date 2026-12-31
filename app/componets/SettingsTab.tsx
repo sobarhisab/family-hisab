@@ -274,7 +274,7 @@ export default function SettingsTab(props: any) {
           </div>
 
           <div className="flex-1">
-            <p className="text-sm font-bold">{nameInput || 'আপনার নাম'}</p>
+            {nameInput || (lang === 'bn' ? 'আপনার নাম' : 'Your Name')}
             <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{session?.user?.email}</p>
             {uploadingAvatar ? (
               <p className="text-[11px] text-indigo-500 mt-1">
@@ -289,13 +289,13 @@ export default function SettingsTab(props: any) {
         </div>
 
         <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
-          {t.myInfo || 'আমার তথ্য'}
+          {t.myInfo || (lang === 'bn' ? 'আমার তথ্য' : 'My Info')}
         </label>
         <div className="flex gap-2 mt-1">
           <input
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
-            placeholder={t.myInfo || 'আপনার নাম'}
+            placeholder={lang === 'bn' ? 'আপনার নাম' : 'Your Name'}
             className={`flex-1 px-3 py-2.5 rounded-xl border text-sm ${inputCls}`}
           />
           <button
