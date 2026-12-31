@@ -141,6 +141,30 @@ async function register(e: React.FormEvent) {
   setError('অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল ভেরিফাই করে (চালু থাকলে) Email ও Password দিয়ে Login করুন।');
   setLoading(false);
 }
+  async function forgotPassword() {
+  if (!supabase) return;
+  if (!email.trim()) {
+    setError(lang === 'bn' ? 'আগে Email বক্সে ইমেইল লিখুন।' : 'Please enter your email first.');
+    return;
+  }
+  setLoading(true);
+  setError('');
+
+  const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+
+  if (err) {
+    setError(err.message);
+  } else {
+    setError(
+      lang === 'bn'
+        ? 'পাসওয়ার্ড রিসেট লিংক ইমেইলে পাঠানো হয়েছে। Inbox/Spam চেক করুন।'
+        : 'Password reset link sent to your email. Check Inbox/Spam.'
+    );
+  }
+  setLoading(false);
+}
   async function logout() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -230,6 +254,14 @@ async function register(e: React.FormEvent) {
 >
   {loading ? 'Please wait...' : 'Sign Up'}
 </button>
+<button
+  type="button"
+  onClick={forgotPassword}
+  disabled={loading}
+  className="w-full mt-2 text-xs text-indigo-300 hover:underline"
+>
+  {lang === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?'}
+</button>            
           </form>
         </div>
       </div>
