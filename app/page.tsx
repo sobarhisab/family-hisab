@@ -42,6 +42,7 @@ const [transfers, setTransfers] = useState<any[]>([]);
   const [voucherPreview, setVoucherPreview] = useState('');
   const [supabase, setSupabase] = useState<any>(null);
   const [profileName, setProfileName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [chartMode, setChartMode] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
 
   const t = T[lang];
@@ -100,6 +101,7 @@ setBudgets(b1.data || []);
 setTransfers(tr1.data || []);
  setReminders(r1.data || []);   
 if (p1.data?.full_name) setProfileName(p1.data.full_name);
+if (p1.data?.avatar_url) setAvatarUrl(p1.data.avatar_url);    
   }
 
   async function login(e: React.FormEvent) {
@@ -231,11 +233,24 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
   return (
     <div className={`min-h-screen pb-24 ${bgCls}`}>
       <div className={`px-5 pt-5 pb-3 border-b sticky top-0 z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
-        <div className="flex items-center justify-between max-w-md mx-auto">
-          <div>
-            <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{t.welcome}</p>
-            <h1 className="text-xl font-bold">{profileName || t.myHisab}</h1>
-          </div>
+       <div className="flex items-center justify-between max-w-md mx-auto">
+  <div className="flex items-center gap-3">
+    {avatarUrl ? (
+      <img
+        src={avatarUrl}
+        alt="avatar"
+        className="w-10 h-10 rounded-full object-cover border-2 border-indigo-500"
+      />
+    ) : (
+      <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+        {(profileName || session?.user?.email || 'U').charAt(0).toUpperCase()}
+      </div>
+    )}
+    <div>
+      <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{t.welcome}</p>
+      <h1 className="text-xl font-bold">{profileName || t.myHisab}</h1>
+    </div>
+  </div>
           <div className="flex items-center gap-2">
             <button onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')} className={`w-9 h-9 rounded-full flex items-center justify-center ${dark ? 'bg-slate-700' : 'bg-slate-100'}`}>
               <Globe size={16} />
