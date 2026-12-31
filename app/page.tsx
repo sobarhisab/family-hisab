@@ -362,6 +362,39 @@ if (p1.data?.full_name) setProfileName(p1.data.full_name);
     onLogout={logout}
   />
 )}
+     </div>
+
+      <div className={`fixed bottom-0 left-0 right-0 border-t z-20 ${dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+        <div className="max-w-md mx-auto grid grid-cols-7 py-2">
+          {[
+            { id: 'home', icon: Home, label: t.home },
+            { id: 'tx', icon: List, label: t.tx },
+            { id: 'family', icon: Users, label: t.family },
+            { id: 'notes', icon: BookOpen, label: t.notes },
+            { id: 'reports', icon: FileText, label: t.reports },
+            { id: 'budget', icon: Target, label: t.budgets },
+            { id: 'settings', icon: Settings, label: t.settings }
+          ].map(item => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={`flex flex-col items-center gap-1 py-1 ${
+                tab === item.id
+                  ? 'text-indigo-500'
+                  : dark
+                  ? 'text-slate-500'
+                  : 'text-slate-400'
+              }`}
+            >
+              <item.icon size={18} />
+              <span className="text-[9px] font-medium">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}   
 
       <button onClick={() => setShowAdd(true)} className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center z-30">
         <Plus size={26} />
