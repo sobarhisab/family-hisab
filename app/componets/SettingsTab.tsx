@@ -584,7 +584,7 @@ async function handleChangePassword() {
         <LogOut size={16} /> {t.logout || 'লগআউট'}
       </button>
 
-      {/* ===== Add Account Modal ===== */}
+{/* ===== Add Account Modal ===== */}
       {showAcc && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
@@ -595,12 +595,14 @@ async function handleChangePassword() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-3">
-              <h3 className="font-bold text-lg">নতুন অ্যাকাউন্ট</h3>
+              <h3 className="font-bold text-lg">
+                {lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'New Account'}
+              </h3>
               <button onClick={() => setShowAcc(false)}><X size={20} /></button>
             </div>
             <div className="space-y-3">
               <input
-                placeholder="অ্যাকাউন্টের নাম (যেমন: বিকাশ / নগদ / রকেট)"
+                placeholder={lang === 'bn' ? 'অ্যাকাউন্টের নাম (যেমন: বিকাশ / নগদ / রকেট)' : 'Account name (e.g. bKash / Nagad / Rocket)'}
                 value={accName}
                 onChange={(e) => setAccName(e.target.value)}
                 className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
@@ -610,19 +612,27 @@ async function handleChangePassword() {
                 onChange={(e) => setAccType(e.target.value)}
                 className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
               >
-                <option value="mobile_banking">মোবাইল ব্যাংকিং (বিকাশ/নগদ/রকেট)</option>
-                <option value="cash">ক্যাশ / নগদ টাকা</option>
-                <option value="bank">ব্যাংক অ্যাকাউন্ট</option>
+                <option value="mobile_banking">
+                  {lang === 'bn' ? 'মোবাইল ব্যাংকিং (বিকাশ/নগদ/রকেট)' : 'Mobile Banking (bKash/Nagad/Rocket)'}
+                </option>
+                <option value="cash">
+                  {lang === 'bn' ? 'ক্যাশ / নগদ টাকা' : 'Cash'}
+                </option>
+                <option value="bank">
+                  {lang === 'bn' ? 'ব্যাংক অ্যাকাউন্ট' : 'Bank Account'}
+                </option>
               </select>
               <input
                 type="number"
-                placeholder="বর্তমান ব্যালেন্স (ঐচ্ছিক)"
+                placeholder={lang === 'bn' ? 'বর্তমান ব্যালেন্স (ঐচ্ছিক)' : 'Current balance (optional)'}
                 value={accBalance}
                 onChange={(e) => setAccBalance(e.target.value)}
                 className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
               />
               <div className="flex items-center gap-3">
-                <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>রঙ:</label>
+                <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {lang === 'bn' ? 'রঙ:' : 'Color:'}
+                </label>
                 <input
                   type="color"
                   value={accColor}
@@ -637,21 +647,22 @@ async function handleChangePassword() {
                     dark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  {t.cancel || 'বাতিল'}
+                  {t.cancel || (lang === 'bn' ? 'বাতিল' : 'Cancel')}
                 </button>
                 <button
                   onClick={addAccount}
                   disabled={loading}
                   className="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-semibold text-sm disabled:opacity-50"
                 >
-                  {loading ? (t.saving || 'সেভ হচ্ছে...') : (t.save || 'সেভ')}
+                  {loading
+                    ? (t.saving || (lang === 'bn' ? 'সেভ হচ্ছে...' : 'Saving...'))
+                    : (t.save || (lang === 'bn' ? 'সেভ' : 'Save'))}
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
-
       {/* ===== Add Member Modal ===== */}
       {showMember && (
         <div
