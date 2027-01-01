@@ -30,10 +30,10 @@ function checkAuth(req: Request) {
 }
 
 export async function POST(req: Request) {
-if (!checkAuth(req)) {
+  if (!checkAuth(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  }
+
   try {
     const body = await req.json();
     const { user_id, type, amount, category_id, member_id, note, transaction_date } = body;
