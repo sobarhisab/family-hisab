@@ -30,13 +30,9 @@ function checkAuth(req: Request) {
 }
 
 export async function POST(req: Request) {
-const secret = getEnvValue('API_SECRET')?.trim();
-  const auth = (req.headers.get('authorization') || '').trim();
-  if (!secret || auth !== `Bearer ${secret}`) {
-    return NextResponse.json(
-      { error: 'Unauthorized', hasSecret: Boolean(secret), gotAuth: auth.startsWith('Bearer ') },
-      { status: 401 }
-    );
+if (!checkAuth(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   }
   try {
     const body = await req.json();
