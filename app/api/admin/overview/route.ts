@@ -6,20 +6,24 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const API_SECRET = process.env.API_SECRET;
 
-function isValidBearerSecret(req: NextRequest): boolean {
-  if (!API_SECRET) return false;
+function hasValidServerSecret(req: NextRequest): boolean {
+  if (!API_SECRET) return true; // ব্রাউজার সেশন ব্যবহারের সময় optional
   const authHeader = req.headers.get("authorization") || "";
+  if (!authHeader) return true; // ব্রাউজার থেকে এলে x-user-token দিয়ে যাচাই হবে
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  return token.length > 0 && token === API_SECRET;
+  return token === API_SECRET;
 }
 
 export async function GET(req: NextRequest) {
   try {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SERVICE_ROLE_KEY) {
-      return NextResponse.json({ error: "Server configuration missing" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Missing SUPABASE env variables on server" },
+        { status: 500 }
+      );
     }
 
-    if (!isValidBearerSecret(req)) {
+    if (!hasValidServerSecret(req)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -38,7 +42,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }
 
-    const { data: profile, error: profileError } = await userClient
+    const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: profile, error: profileError } = await adminClient
       .from("profiles")
       .select("role")
       .eq("id", authData.user.id)
@@ -47,10 +55,6 @@ export async function GET(req: NextRequest) {
     if (profileError || profile?.role !== "admin") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-
-    const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
 
     const [
       { count: totalUsers },
