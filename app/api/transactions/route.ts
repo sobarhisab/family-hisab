@@ -1,19 +1,31 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
+function getEnvValue(key: string): string | undefined {
+  try {
+    const { env } = getCloudflareContext();
+    const cfVal = (env as Record<string, string | undefined> | undefined)?.[key];
+    if (cfVal) return cfVal;
+  } catch {
+    // লোকাল বা non-CF রানটাইমে fallback
+  }
+  return process.env[key];
+}
+
 function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = getEnvValue('NEXT_PUBLIC_SUPABASE_URL');
+  const key = getEnvValue('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return null;
   return createClient(url, key);
 }
 
 function checkAuth(req: Request) {
-  const secret = process.env.API_SECRET;
+  const secret = getEnvValue('API_SECRET')?.trim();
   if (!secret) return false;
-  const auth = req.headers.get('authorization') || '';
+  const auth = (req.headers.get('authorization') || '').trim();
   return auth === `Bearer ${secret}`;
 }
 
