@@ -4,46 +4,40 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const dynamic = 'force-dynamic';
 
-function getEnvValue(key: string): string | undefined {
+async function getEnvValue(key: string): Promise<string | undefined> {
   try {
-    const { env } = getCloudflareContext();
+    const { env } = await getCloudflareContext({ async: true });
     const cfVal = (env as Record<string, string | undefined> | undefined)?.[key];
     if (cfVal) return cfVal;
   } catch {
-    // লোকাল বা non-CF রানটাইমে fallback
+    // local or non-CF runtime fallback
   }
   return process.env[key];
 }
 
-function getAdminClient() {
-  const url = getEnvValue('NEXT_PUBLIC_SUPABASE_URL');
-  const key = getEnvValue('SUPABASE_SERVICE_ROLE_KEY');
+async function getAdminClient() {
+  const url = await getEnvValue('NEXT_PUBLIC_SUPABASE_URL');
+  const key = await getEnvValue('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return null;
   return createClient(url, key);
 }
 
-function checkAuth(req: Request) {
-  const secret = getEnvValue('API_SECRET')?.trim();
-  if (!secret) return false;
-  const auth = (req.headers.get('authorization') || '').trim();
-  return auth === `Bearer ${secret}`;
-}
-
 export async function POST(req: Request) {
- const secret = getEnvValue('API_SECRET')?.trim();
-const auth = (req.headers.get('authorization') || '').trim();
-if (!secret || auth !== `Bearer ${secret}`) {
-  return NextResponse.json(
-    {
-      error: 'Unauthorized',
-      hasSecret: Boolean(secret),
-      secretLen: secret?.length ?? 0,
-      authPrefix: auth.slice(0, 7),
-      authLen: auth.length,
-    },
-    { status: 401 }
-  );
-}
+  const secret = (await getEnvValue('API_SECRET'))?.trim();
+  const auth = (req.headers.get('authorization') || '').trim();
+
+  if (!secret || auth !== `Bearer ${secret}`) {
+    return NextResponse.json(
+      {
+        error: 'Unauthorized',
+        hasSecret: Boolean(secret),
+        secretLen: secret?.length ?? 0,
+        authPrefix: auth.slice(0, 7),
+        authLen: auth.length,
+      },
+      { status: 401 }
+    );
+  }
 
   try {
     const body = await req.json();
@@ -54,7 +48,7 @@ if (!secret || auth !== `Bearer ${secret}`) {
       return NextResponse.json({ error: 'Invalid user_id, type, or amount' }, { status: 400 });
     }
 
-    const supabase = getAdminClient();
+    const supabase = await getAdminClient();
     if (!supabase) {
       return NextResponse.json({ error: 'Server config missing' }, { status: 500 });
     }
@@ -73,38 +67,12 @@ if (!secret || auth !== `Bearer ${secret}`) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ success: true, transaction: data });
-  } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
-  }
-}
-
-export async function GET(req: Request) {
-  if (!checkAuth(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  try {
-    const { searchParams } = new URL(req.url);
-    const user_id = searchParams.get('user_id');
-    if (!user_id) return NextResponse.json({ error: 'user_id required' }, { status: 400 });
-
-    const supabase = getAdminClient();
-    if (!supabase) {
-      return NextResponse.json({ error: 'Server config missing' }, { status: 500 });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const { data, error } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user_id)
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ transactions: data });
+    return NextResponse.json({ transaction: data }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 }
