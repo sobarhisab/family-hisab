@@ -7,9 +7,9 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const API_SECRET = process.env.API_SECRET;
 
 function hasValidServerSecret(req: NextRequest): boolean {
-  if (!API_SECRET) return true; // ব্রাউজার সেশন ব্যবহারের সময় optional
+  if (!API_SECRET) return true;
   const authHeader = req.headers.get("authorization") || "";
-  if (!authHeader) return true; // ব্রাউজার থেকে এলে x-user-token দিয়ে যাচাই হবে
+  if (!authHeader) return true;
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   return token === API_SECRET;
 }
@@ -18,7 +18,12 @@ export async function GET(req: NextRequest) {
   try {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SERVICE_ROLE_KEY) {
       return NextResponse.json(
-        { error: "Missing SUPABASE env variables on server" },
+        {
+          error: "Missing SUPABASE env variables on server",
+          hasUrl: Boolean(SUPABASE_URL),
+          hasAnon: Boolean(SUPABASE_ANON_KEY),
+          hasServiceRole: Boolean(SERVICE_ROLE_KEY),
+        },
         { status: 500 }
       );
     }
@@ -39,7 +44,10 @@ export async function GET(req: NextRequest) {
 
     const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
     if (authError || !authData.user) {
-      return NextResponse.json({ error: "Invalid session" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Invalid session", detail: authError?.message },
+        { status: 401 }
+      );
     }
 
     const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -52,32 +60,50 @@ export async function GET(req: NextRequest) {
       .eq("id", authData.user.id)
       .single();
 
-    if (profileError || profile?.role !== "admin") {
+    if (profileError) {
+      return NextResponse.json(
+        { error: "Profile check failed", detail: profileError.message },
+        { status: 500 }
+      );
+    }
+
+    if (profile?.role !== "admin") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const [
-      { count: totalUsers },
-      { count: totalAccounts },
-      { count: totalTransactions },
-      { count: totalReminders },
-    ] = await Promise.all([
-      adminClient.from("profiles").select("*", { count: "exact", head: true }),
-      adminClient.from("accounts").select("*", { count: "exact", head: true }),
-      adminClient.from("transactions").select("*", { count: "exact", head: true }),
-      adminClient.from("reminders").select("*", { count: "exact", head: true }),
-    ]);
+    const profilesRes = await adminClient
+      .from("profiles")
+      .select("*", { count: "exact", head: true });
+    const accountsRes = await adminClient
+      .from("accounts")
+      .select("*", { count: "exact", head: true });
+    const transactionsRes = await adminClient
+      .from("transactions")
+      .select("*", { count: "exact", head: true });
+    const remindersRes = await adminClient
+      .from("reminders")
+      .select("*", { count: "exact", head: true });
 
     return NextResponse.json({
       role: "admin",
       metrics: {
-        total_users: totalUsers ?? 0,
-        total_accounts: totalAccounts ?? 0,
-        total_transactions: totalTransactions ?? 0,
-        total_reminders: totalReminders ?? 0,
+        total_users: profilesRes.count ?? 0,
+        total_accounts: accountsRes.count ?? 0,
+        total_transactions: transactionsRes.count ?? 0,
+        total_reminders: remindersRes.count ?? 0,
+      },
+      warnings: {
+        profiles: profilesRes.error?.message ?? null,
+        accounts: accountsRes.error?.message ?? null,
+        transactions: transactionsRes.error?.message ?? null,
+        reminders: remindersRes.error?.message ?? null,
       },
     });
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return NextResponse.json(
+      { error: "Internal server error", detail: message },
+      { status: 500 }
+    );
   }
 }
