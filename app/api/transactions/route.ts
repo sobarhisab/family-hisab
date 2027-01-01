@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+function getEnvValue(key: string): string | undefined {
+  return process.env[key];
+}
 
 export const dynamic = 'force-dynamic';
 
