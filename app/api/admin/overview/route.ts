@@ -56,16 +56,18 @@ const { data: profile, error: profileError } = await userClient
       db.from("reminders").select("*", { count: "exact", head: true }),
     ]);
 
-    return NextResponse.json({
-      role: "admin",
-      metrics: {
-        total_users: u.count ?? 0,
-        total_accounts: a.count ?? 0,
-        total_transactions: t.count ?? 0,
-        total_reminders: r.count ?? 0,
-      },
-    });
-  } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
-  }
-}
+return NextResponse.json({
+  role,
+  metrics: {
+    total_users: u.count ?? 0,
+    total_accounts: a.count ?? 0,
+    total_transactions: t.count ?? 0,
+    total_reminders: r.count ?? 0,
+  },
+  debugErrors: {
+    profiles: u.error?.message ?? null,
+    accounts: a.error?.message ?? null,
+    transactions: t.error?.message ?? null,
+    reminders: r.error?.message ?? null,
+  },
+});
