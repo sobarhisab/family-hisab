@@ -5,9 +5,9 @@ export async function GET(req: NextRequest) {
   try {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || anonKey;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!url || !anonKey || !key) {
+    if (!url || !anonKey) {
       return NextResponse.json({ error: "Missing Supabase config" }, { status: 500 });
     }
 
@@ -24,18 +24,29 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }
 
-    const db = createClient(url, key, {
+    const db = createClient(url, serviceKey || anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: profile } = await db
+    const { data: profile, error: profileError } = await db
       .from("profiles")
       .select("role")
       .eq("id", authData.user.id)
-      .single();
+      .maybeSingle();
 
-    if (profile?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const role = String(profile?.role ?? "").trim().toLowerCase();
+    if (role !== "admin") {
+      return NextResponse.json(
+        {
+          error: "Forbidden",
+          userId: authData.user.id,
+          email: authData.user.email,
+          role: profile?.role ?? null,
+          profileError: profileError?.message ?? null,
+          usedServiceRole: Boolean(serviceKey),
+        },
+        { status: 403 }
+      );
     }
 
     const [u, a, t, r] = await Promise.all([
