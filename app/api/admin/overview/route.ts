@@ -71,3 +71,10 @@ return NextResponse.json({
     reminders: r.error?.message ?? null,
   },
 });
+} catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Server error" },
+      { status: 500 }
+    );
+  }
+}
