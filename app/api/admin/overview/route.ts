@@ -28,11 +28,11 @@ const serviceKey = cfEnv?.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERV
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("role")
-      .eq("id", authData.user.id)
-      .maybeSingle();
+const { data: profile, error: profileError } = await userClient
+  .from("profiles")
+  .select("role")
+  .eq("id", authData.user.id)
+  .maybeSingle();
 
     const role = String(profile?.role ?? "").trim().toLowerCase();
     if (role !== "admin") {
