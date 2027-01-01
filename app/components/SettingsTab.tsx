@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save, X, Camera } from 'lucide-react';
+import { User, Users, Tag, Wallet, Globe, Moon, Sun, LogOut, Plus, Trash2, Save, X, Camera, Download, Upload, FileText } from 'lucide-react';
 
 export default function SettingsTab(props: any) {
   const {
@@ -27,6 +27,7 @@ export default function SettingsTab(props: any) {
   const [loading, setLoading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string>('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [backupLoading, setBackupLoading] = useState(false);
 
   // Member form
   const [showMember, setShowMember] = useState(false);
@@ -47,6 +48,12 @@ export default function SettingsTab(props: any) {
   const [accBalance, setAccBalance] = useState('');
   const [accColor, setAccColor] = useState('#10b981');
 
+  // Password state
+  const [newPassword, setNewPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwMsg, setPwMsg] = useState('');
+
   useEffect(() => {
     setNameInput(profileName);
   }, [profileName]);
@@ -66,74 +73,71 @@ export default function SettingsTab(props: any) {
   const cardCls = dark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100';
   const inputCls = dark ? 'bg-slate-700 border-slate-600 text-white' : 'border-slate-200';
 
-  const [newPassword, setNewPassword] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
-const [pwLoading, setPwLoading] = useState(false);
-const [pwMsg, setPwMsg] = useState('');
+  /* ===== Password Change ===== */
+  async function handleChangePassword() {
+    if (!supabase) return;
 
-async function handleChangePassword() {
-  if (!supabase) return;
+    const email = session?.user?.email;
+    if (!email) {
+      setPwMsg(lang === 'bn' ? 'ইমেইল পাওয়া যায়নি।' : 'User email not found.');
+      return;
+    }
 
-  const email = session?.user?.email;
-  if (!email) {
-    setPwMsg(lang === 'bn' ? 'ইমেইল পাওয়া যায়নি।' : 'User email not found.');
-    return;
-  }
+    if (!currentPassword) {
+      setPwMsg(
+        lang === 'bn'
+          ? 'বর্তমান পাসওয়ার্ড লিখুন।'
+          : 'Please enter your current password.'
+      );
+      return;
+    }
 
-  if (!currentPassword) {
-    setPwMsg(
-      lang === 'bn'
-        ? 'বর্তমান পাসওয়ার্ড লিখুন।'
-        : 'Please enter your current password.'
-    );
-    return;
-  }
+    if (newPassword.length < 6) {
+      setPwMsg(
+        lang === 'bn'
+          ? 'কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।'
+          : 'New password must be at least 6 characters.'
+      );
+      return;
+    }
 
-  if (newPassword.length < 6) {
-    setPwMsg(
-      lang === 'bn'
-        ? 'কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।'
-        : 'New password must be at least 6 characters.'
-    );
-    return;
-  }
+    setPwLoading(true);
+    setPwMsg('');
 
-  setPwLoading(true);
-  setPwMsg('');
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    });
 
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password: currentPassword,
-  });
+    if (signInError) {
+      setPwLoading(false);
+      setPwMsg(
+        lang === 'bn'
+          ? 'বর্তমান পাসওয়ার্ড সঠিক নয়।'
+          : 'Current password is incorrect.'
+      );
+      return;
+    }
 
-  if (signInError) {
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
     setPwLoading(false);
-    setPwMsg(
-      lang === 'bn'
-        ? 'বর্তমান পাসওয়ার্ড সঠিক নয়।'
-        : 'Current password is incorrect.'
-    );
-    return;
+
+    if (updateError) {
+      setPwMsg(updateError.message);
+    } else {
+      setCurrentPassword('');
+      setNewPassword('');
+      setPwMsg(
+        lang === 'bn'
+          ? 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।'
+          : 'Password changed successfully.'
+      );
+    }
   }
 
-  const { error: updateError } = await supabase.auth.updateUser({
-    password: newPassword,
-  });
-
-  setPwLoading(false);
-
-  if (updateError) {
-    setPwMsg(updateError.message);
-  } else {
-    setCurrentPassword('');
-    setNewPassword('');
-    setPwMsg(
-      lang === 'bn'
-        ? 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।'
-        : 'Password changed successfully.'
-    );
-  }
-}
   /* ===== Avatar resize (300x300 center crop) ===== */
   async function resizeAvatar(file: File): Promise<Blob> {
     return new Promise((resolve) => {
@@ -206,6 +210,146 @@ async function handleChangePassword() {
     if (setProfileName) setProfileName(nameInput.trim());
     alert(lang === 'bn' ? 'নাম সেভ হয়েছে' : 'Name saved');
     setLoading(false);
+  }
+
+  /* ===== Export & Backup ===== */
+  function downloadBlob(filename: string, blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportCSV() {
+    const headers = ['Date', 'Type', 'Amount', 'Category', 'Member', 'Account', 'Note'];
+    const rows = txs.map((x: any) => {
+      const c = cats.find((y: any) => y.id === x.category_id);
+      const m = members.find((y: any) => y.id === x.member_id);
+      const a = accounts.find((y: any) => y.id === x.account_id);
+      return [
+        x.transaction_date || new Date(x.created_at).toISOString().slice(0, 10),
+        x.type === 'income' ? 'Income' : 'Expense',
+        Number(x.amount),
+        c ? (lang === 'bn' ? c.name_bn : (c.name_en || c.name_bn)) : '',
+        m?.name || '',
+        a?.name || '',
+        x.note || ''
+      ]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(',');
+    });
+    const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+    downloadBlob(
+      `hisab-transactions-${new Date().toISOString().slice(0, 10)}.csv`,
+      new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    );
+  }
+
+  async function exportBackup() {
+    if (!session || !supabase) return;
+    setBackupLoading(true);
+    try {
+      const uid = session.user.id;
+      const [tRes, cRes, mRes, aRes, trRes, nRes, rRes, bRes, gRes] = await Promise.all([
+        supabase.from('transactions').select('*').eq('user_id', uid),
+        supabase.from('categories').select('*').eq('user_id', uid),
+        supabase.from('family_members').select('*').eq('user_id', uid),
+        supabase.from('accounts').select('*').eq('user_id', uid),
+        supabase.from('transfers').select('*').eq('user_id', uid),
+        supabase.from('notes').select('*').eq('user_id', uid),
+        supabase.from('reminders').select('*').eq('user_id', uid),
+        supabase.from('budgets').select('*').eq('user_id', uid),
+        supabase.from('savings_goals').select('*').eq('user_id', uid)
+      ]);
+
+      const backup = {
+        app: 'family-hisab',
+        version: 1,
+        exported_at: new Date().toISOString(),
+        data: {
+          transactions: tRes.data || [],
+          categories: cRes.data || [],
+          family_members: mRes.data || [],
+          accounts: aRes.data || [],
+          transfers: trRes.data || [],
+          notes: nRes.data || [],
+          reminders: rRes.data || [],
+          budgets: bRes.data || [],
+          savings_goals: gRes.data || []
+        }
+      };
+
+      downloadBlob(
+        `family-hisab-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      );
+    } catch {
+      alert(lang === 'bn' ? 'ব্যাকআপ তৈরি করতে সমস্যা হয়েছে' : 'Backup failed');
+    }
+    setBackupLoading(false);
+  }
+
+  async function importBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !session || !supabase) return;
+
+    let parsed: any;
+    try {
+      const text = await file.text();
+      parsed = JSON.parse(text);
+    } catch {
+      alert(lang === 'bn' ? 'ফাইলটি সঠিক JSON ব্যাকআপ নয়' : 'Invalid JSON backup file');
+      e.target.value = '';
+      return;
+    }
+
+    if (!parsed?.data) {
+      alert(lang === 'bn' ? 'ফাইলটি সঠিক ব্যাকআপ নয়' : 'Not a valid backup file');
+      e.target.value = '';
+      return;
+    }
+
+    const msg =
+      lang === 'bn'
+        ? 'ব্যাকআপ রিস্টোর করবেন? একই আইডির ডেটা আপডেট হবে এবং নতুনগুলো যোগ হবে।'
+        : 'Restore backup? Same-ID records will be updated and new ones added.';
+    if (!confirm(msg)) {
+      e.target.value = '';
+      return;
+    }
+
+    setBackupLoading(true);
+    const uid = session.user.id;
+    const tables = [
+      'accounts',
+      'categories',
+      'family_members',
+      'budgets',
+      'savings_goals',
+      'transfers',
+      'transactions',
+      'notes',
+      'reminders'
+    ];
+
+    try {
+      for (const table of tables) {
+        const rows = parsed.data[table];
+        if (!Array.isArray(rows) || rows.length === 0) continue;
+        const cleaned = rows.map((r: any) => ({ ...r, user_id: uid }));
+        await supabase.from(table).upsert(cleaned);
+      }
+      if (onRefresh) await onRefresh();
+      alert(lang === 'bn' ? 'ব্যাকআপ রিস্টোর সম্পন্ন হয়েছে!' : 'Backup restored successfully!');
+    } catch {
+      alert(lang === 'bn' ? 'রিস্টোর করতে সমস্যা হয়েছে' : 'Restore failed');
+    }
+    setBackupLoading(false);
+    e.target.value = '';
   }
 
   async function addMember() {
@@ -342,7 +486,7 @@ async function handleChangePassword() {
           </div>
 
           <div className="flex-1">
-            {nameInput || (lang === 'bn' ? 'আপনার নাম' : 'Your Name')}
+            <p className="text-sm font-bold">{nameInput || (lang === 'bn' ? 'আপনার নাম' : 'Your Name')}</p>
             <p className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{session?.user?.email}</p>
             {uploadingAvatar ? (
               <p className="text-[11px] text-indigo-500 mt-1">
@@ -376,46 +520,45 @@ async function handleChangePassword() {
         </div>
       </div>
 
+      {/* ===== Change Password ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
-  <div className="space-y-2">
-    <label className="text-xs font-medium">
-{lang === 'bn' ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Password'}
-    </label>
-    <input
-  type="password"
-  value={currentPassword}
-  onChange={(e) => setCurrentPassword(e.target.value)}
-  placeholder={lang === 'bn' ? 'বর্তমান পাসওয়ার্ড' : 'Current password'}
-  className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`}
-/>
-    <div className="flex gap-2">
-      <input
-        type="password"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        placeholder={lang === 'bn' ? 'নতুন পাসওয়ার্ড লিখুন' : 'Enter new password'}
-        className={`flex-1 px-3 py-2 rounded-xl border text-sm ${inputCls}`}
-      />
-      <button
-        type="button"
-        onClick={handleChangePassword}
-        disabled={pwLoading}
-        className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50"
-      >
-        {pwLoading ? '...' : lang === 'bn' ? 'পরিবর্তন' : 'Change'}
-      </button>
-    </div>
-    <div className="flex items-center justify-between pt-1">
-  {pwMsg ? <p className="text-xs text-indigo-400">{pwMsg}</p> : <span />}
-  <a
-    href="/reset-password"
-    className="text-xs text-indigo-300 hover:underline"
-  >
-    {lang === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?'}
-  </a>
-</div>
-  </div>
-</div>
+        <div className="space-y-2">
+          <label className="text-xs font-medium">
+            {lang === 'bn' ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Password'}
+          </label>
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder={lang === 'bn' ? 'বর্তমান পাসওয়ার্ড' : 'Current password'}
+            className={`w-full px-3 py-2 rounded-xl border text-sm ${inputCls}`}
+          />
+          <div className="flex gap-2">
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={lang === 'bn' ? 'নতুন পাসওয়ার্ড লিখুন' : 'Enter new password'}
+              className={`flex-1 px-3 py-2 rounded-xl border text-sm ${inputCls}`}
+            />
+            <button
+              type="button"
+              onClick={handleChangePassword}
+              disabled={pwLoading}
+              className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50"
+            >
+              {pwLoading ? '...' : lang === 'bn' ? 'পরিবর্তন' : 'Change'}
+            </button>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            {pwMsg ? <p className="text-xs text-indigo-400">{pwMsg}</p> : <span />}
+            <a href="/reset-password" className="text-xs text-indigo-300 hover:underline">
+              {lang === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?'}
+            </a>
+          </div>
+        </div>
+      </div>
+
       {/* ===== Language & Theme ===== */}
       <div className={`rounded-2xl p-4 border ${cardCls}`}>
         <h3 className="font-bold text-sm mb-3">{t.general || 'সাধারণ'}</h3>
@@ -445,6 +588,53 @@ async function handleChangePassword() {
             {dark ? (t.dark || 'ডার্ক') : (t.light || 'লাইট')}
           </button>
         </div>
+      </div>
+
+      {/* ===== Export & Backup (নতুন) ===== */}
+      <div className={`rounded-2xl p-4 border ${cardCls}`}>
+        <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+          <Download size={16} className="text-indigo-500" />
+          {lang === 'bn' ? 'ডেটা এক্সপোর্ট ও ব্যাকআপ' : 'Export & Backup'}
+        </h3>
+
+        <div className="space-y-2">
+          <button
+            onClick={exportCSV}
+            className={`w-full py-2.5 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 ${
+              dark ? 'bg-slate-700 border-slate-600 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'
+            }`}
+          >
+            <FileText size={15} /> {lang === 'bn' ? 'লেনদেন CSV ডাউনলোড' : 'Download Transactions CSV'}
+          </button>
+
+          <button
+            onClick={exportBackup}
+            disabled={backupLoading}
+            className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            <Download size={15} /> {backupLoading ? (lang === 'bn' ? 'প্রসেস হচ্ছে...' : 'Processing...') : (lang === 'bn' ? 'সম্পূর্ণ ব্যাকআপ (JSON)' : 'Full Backup (JSON)')}
+          </button>
+
+          <label
+            className={`w-full py-2.5 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+              dark ? 'bg-emerald-950/40 border-emerald-900 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            }`}
+          >
+            <Upload size={15} /> {lang === 'bn' ? 'ব্যাকআপ রিস্টোর (JSON)' : 'Restore Backup (JSON)'}
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={importBackup}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <p className={`text-[11px] mt-3 leading-relaxed ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+          {lang === 'bn'
+            ? 'CSV ফাইল Excel/Google Sheets-এ খোলে। JSON ব্যাকআপে সব ডেটা (লেনদেন, ক্যাটাগরি, সদস্য, অ্যাকাউন্ট, নোট, রিমাইন্ডার, বাজেট ও সঞ্চয়ের লক্ষ্য) থাকে—নতুন ফোনে বা অন্য অ্যাকাউন্টে রিস্টোর করা যাবে।'
+            : 'CSV opens in Excel/Google Sheets. JSON backup includes all data (transactions, categories, members, accounts, notes, reminders, budgets & goals) and can be restored on a new device or another account.'}
+        </p>
       </div>
 
       {/* ===== Accounts ===== */}
@@ -584,7 +774,7 @@ async function handleChangePassword() {
         <LogOut size={16} /> {t.logout || 'লগআউট'}
       </button>
 
-{/* ===== Add Account Modal ===== */}
+      {/* ===== Add Account Modal ===== */}
       {showAcc && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
@@ -622,13 +812,13 @@ async function handleChangePassword() {
                   {lang === 'bn' ? 'ব্যাংক অ্যাকাউন্ট' : 'Bank Account'}
                 </option>
               </select>
-             <input
-  type="number"
-  placeholder={lang === 'bn' ? 'ওপেনিং ব্যালেন্স (ঐচ্ছিক)' : 'Opening balance (optional)'}
-  value={accBalance}
-  onChange={(e) => setAccBalance(e.target.value)}
-  className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
-/>
+              <input
+                type="number"
+                placeholder={lang === 'bn' ? 'ওপেনিং ব্যালেন্স (ঐচ্ছিক)' : 'Opening balance (optional)'}
+                value={accBalance}
+                onChange={(e) => setAccBalance(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
+              />
               <div className="flex items-center gap-3">
                 <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {lang === 'bn' ? 'রঙ:' : 'Color:'}
@@ -663,6 +853,7 @@ async function handleChangePassword() {
           </div>
         </div>
       )}
+
       {/* ===== Add Member Modal ===== */}
       {showMember && (
         <div
