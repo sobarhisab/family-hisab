@@ -1,24 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export async function GET(req: NextRequest) {
   try {
-    let cfEnv: Record<string, string | undefined> = {};
-    try {
-      const ctx = await getCloudflareContext({ async: true });
-      cfEnv = (ctx?.env ?? {}) as Record<string, string | undefined>;
-    } catch {}
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || anonKey;
 
-    const url = cfEnv.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = cfEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const serviceKey = cfEnv.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!url || !anonKey || !serviceKey) {
-      return NextResponse.json(
-        { error: "Missing env", hasUrl: !!url, hasAnon: !!anonKey, hasServiceRole: !!serviceKey },
-        { status: 500 }
-      );
+    if (!url || !anonKey || !key) {
+      return NextResponse.json({ error: "Missing Supabase config" }, { status: 500 });
     }
 
     const token = req.headers.get("x-user-token")?.trim();
@@ -34,11 +24,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }
 
-    const adminClient = createClient(url, serviceKey, {
+    const db = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: profile } = await adminClient
+    const { data: profile } = await db
       .from("profiles")
       .select("role")
       .eq("id", authData.user.id)
@@ -49,10 +39,10 @@ export async function GET(req: NextRequest) {
     }
 
     const [u, a, t, r] = await Promise.all([
-      adminClient.from("profiles").select("*", { count: "exact", head: true }),
-      adminClient.from("accounts").select("*", { count: "exact", head: true }),
-      adminClient.from("transactions").select("*", { count: "exact", head: true }),
-      adminClient.from("reminders").select("*", { count: "exact", head: true }),
+      db.from("profiles").select("*", { count: "exact", head: true }),
+      db.from("accounts").select("*", { count: "exact", head: true }),
+      db.from("transactions").select("*", { count: "exact", head: true }),
+      db.from("reminders").select("*", { count: "exact", head: true }),
     ]);
 
     return NextResponse.json({
