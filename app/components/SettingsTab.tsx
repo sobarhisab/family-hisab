@@ -622,13 +622,13 @@ async function handleChangePassword() {
                   {lang === 'bn' ? 'ব্যাংক অ্যাকাউন্ট' : 'Bank Account'}
                 </option>
               </select>
-              <input
-                type="number"
-                placeholder={lang === 'bn' ? 'বর্তমান ব্যালেন্স (ঐচ্ছিক)' : 'Current balance (optional)'}
-                value={accBalance}
-                onChange={(e) => setAccBalance(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
-              />
+             <input
+  type="number"
+  placeholder={lang === 'bn' ? 'ওপেনিং ব্যালেন্স (ঐচ্ছিক)' : 'Opening balance (optional)'}
+  value={accBalance}
+  onChange={(e) => setAccBalance(e.target.value)}
+  className={`w-full px-4 py-3 rounded-xl border text-sm ${inputCls}`}
+/>
               <div className="flex items-center gap-3">
                 <label className={`text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {lang === 'bn' ? 'রঙ:' : 'Color:'}
